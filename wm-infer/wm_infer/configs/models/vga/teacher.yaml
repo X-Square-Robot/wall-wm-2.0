@@ -1,0 +1,7 @@
+config_version: 1
+model_type: vga
+mode: teacher
+video_steps: 20
+steps: 20
+execution_steps: 24
+chunks_per_plan: 3

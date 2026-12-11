@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+.venv/
+timing.json
+trace.json
+!/docs/examples/uni-current.png
+!/docs/figures/uni-inference.png
+!/docs/figures/vap-continuous-inference.png
+!/docs/figures/vga-planning.png

@@ -1,0 +1,84 @@
+{
+  "x2_synthetic": {
+    "follow_left_ee_cartesian_pos": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_left_ee_cartesian_pos_relative": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_left_ee_rotation_6D": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_left_ee_rotation_6D_relative": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_left_gripper": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_right_ee_cartesian_pos": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_right_ee_cartesian_pos_relative": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_right_ee_rotation_6D": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_right_ee_rotation_6D_relative": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    },
+    "follow_right_gripper": {
+      "delta": [
+        1.0
+      ],
+      "min": [
+        0.0
+      ]
+    }
+  }
+}

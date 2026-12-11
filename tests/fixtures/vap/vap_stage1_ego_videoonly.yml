@@ -1,0 +1,166 @@
+model_type: vap
+
+task:
+  dof_config:
+    follow_left_ee_cartesian_pos_relative: 3
+    follow_left_ee_rotation_6D_relative: 6
+    follow_left_gripper: 1
+    follow_right_ee_cartesian_pos_relative: 3
+    follow_right_ee_rotation_6D_relative: 6
+    follow_right_gripper: 1
+  agent_pos_config:
+    follow_left_ee_cartesian_pos: 3
+    follow_left_ee_rotation_6D: 6
+    follow_left_gripper: 1
+    follow_right_ee_cartesian_pos: 3
+    follow_right_ee_rotation_6D: 6
+    follow_right_gripper: 1
+  # Shape/4D-time contract only. Ego Stage-1 does not load Action arrays.
+  action_horizon: 64
+  action_horizon_flow: 64
+
+model:
+  model_paths: null
+  base_model_id: Wan-AI/Wan2.2-TI2V-5B
+  model_id_with_origin_paths:
+    - Wan-AI/Wan2.2-TI2V-5B:diffusion_pytorch_model*.safetensors
+    - Wan-AI/Wan2.2-TI2V-5B:models_t5_umt5-xxl-enc-bf16.pth
+    - Wan-AI/Wan2.2-TI2V-5B:Wan2.2_VAE.pth
+  trainable_models: null
+  fixed_resolution: true
+  height: 256
+  width: 320
+  extra_inputs: [input_image]
+  enable_action: false
+  action_dim: 20
+  action_expert_dim: 1536
+  action_loss_weight: 0.0
+  video_loss_weight: 1.0
+  num_interleave_chunks: 2
+  video_frames_per_chunk: 16
+  action_steps_per_chunk: 32
+  vae_temporal_stride: 4
+  joint_num_heads: 24
+  joint_head_dim: 128
+  rope_axes_dim: [8, 36, 42, 42]
+  max_views: 64
+  attention_backend: flex_attention
+  training_mode: video_only
+  video_only_loss_scale: 1.0
+  parallel_teacher_forcing: true
+  ar_loss_scale: 2.0
+  video_flow:
+    shift: 5.0
+    train_timesteps: 1000
+    inference_steps: 50
+    sample_mode: uniform
+  action_flow:
+    shift: 1.0
+    train_timesteps: 1000
+    inference_steps: 8
+    sample_mode: uniform
+  multi_views: true
+  num_views: 3
+  inference: false
+  prompt_template: "{instruction}"
+  text_feature_cache_path: null
+  event_level_weighted_sampling: false
+  validation:
+    num_val_samples: 2
+    action_openloop: false
+    action_openloop_use_kv_cache: true
+    action_openloop_seed: 10235
+    num_frames: 33
+    height: 256
+    width: 320
+    num_inference_steps: 50
+    cfg_scale: 1.0
+    seed: 0
+  policy:
+    action_len: 32
+
+data:
+  dataset_type: x2robot_v2
+  dataset_config_path: /path/to/vap/pretrain_ego_videoonly_5b.yml
+  val_dataset_config_path: null
+  event_level: true
+  enable_action: false
+  # Kept only because the common VAP checkpoint schema expects a normalizer
+  # config. Video-only batches bypass Action normalization entirely.
+  normalizer_config:
+    customized_action_statistic_dof: /tmp/vap_ego_videoonly/action_stats.json
+    min_key: q001
+    delta_key: delta_001
+  resolution:
+    face_view: 320
+    left_wrist_view: 320
+    right_wrist_view: 320
+  obs_horizon: 1
+  history_length: 0
+  history_interval: 1
+  future_length: 32
+  future_interval: 3
+  image_history_length: 1
+  image_horizon: 32
+  action_history_length: 0
+  num_workers: 4
+  prefetch_factor: 4
+  pin_memory: true
+  persistent_workers: true
+  in_order: false
+  build_val_dataset: true
+
+hyperparams:
+  num_epoch: 100
+  batch_size_per_gpu: 2
+  gradient_accumulation_steps: 2
+  optimizer:
+    optimizer_type: dmuon
+    learning_rate: 2.0e-5
+    max_grad_norm: 1.0
+    muon_lr: 2.0e-5
+    momentum: 0.95
+    ns_steps: 5
+    muon_weight_decay: 0.0
+    adamw_lr: 2.0e-5
+    adamw_betas: [0.9, 0.999]
+    adamw_weight_decay: 0.01
+    adamw_eps: 1.0e-8
+  scheduler:
+    scheduler_type: cosine
+    num_warmup_steps: 1000
+    num_training_steps: 200000
+    min_lr: 1.0e-6
+
+distributed:
+  backend: dmuon
+  dmuon:
+    # The distributed wrapper materializes this as HYBRID_SHARD with one replica group
+    # across corresponding local GPUs on all nodes.
+    sharding_strategy: full_shard
+  bf16: true
+  use_mixed_precision: true
+  use_amp: false
+  use_gradient_checkpointing: true
+  use_gradient_checkpointing_offload: true
+
+logging:
+  log_project: VAP-Pretrain-VideoOnly
+  log_name: train_5b_vap_pretrain_stage1_ego_videoonly_gb256
+  log_entity: null
+  use_wandb: true
+  wandb_offline: false
+  log_interval: 1
+  save_interval: 5000
+  enable_validation: true
+  val_interval: 2000
+  epoch_save_interval: 1
+
+checkpoint:
+  # Launch scripts may override this with their own output root.
+  save_path: /tmp/vap_ego_videoonly/checkpoints
+  resume_from: null
+  try_harder: false
+
+debug:
+  show_time_details: false

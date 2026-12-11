@@ -1,0 +1,161 @@
+# 快速启动
+
+选择与你的本地权重对应的模型，并准备一张 CUDA GPU 和 Python 3.10 或更高版本。脚本生成的 `.npz` 示例输入文件包含相机画面和所选模型需要的其他数据。
+
+各模型都把动作保存为 NumPy 数组 `action.npy`。每一行对应一步动作，每列的含义由所用模型决定。
+
+## 安装
+
+从源码安装时，进入仓库的 `wm-infer/` 目录或解压后的源码包根目录。使用 `.whl` 安装包时，从同版本源码复制 `examples/` 和 `docs/examples/` 到工作目录，保留相对路径。
+
+如需新建 Python 环境，在工作目录中创建并激活。
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+```
+
+### 从源码安装
+
+在源码目录中执行对应模型的命令。方括号里的名称用来选择该模型所需的依赖。
+
+| 模型 | 安装命令 |
+| --- | --- |
+| Uni | `python -m pip install '.[uni]'` |
+| VAP | `python -m pip install '.[vap]'` |
+| VGA | `python -m pip install '.[vga]'` |
+
+### 从 .whl 安装
+
+传入下载好的 `.whl` 安装包路径。加上 `[uni]`、`[vap]` 或 `[vga]` 以安装对应模型的依赖。
+
+```bash
+python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
+```
+
+安装后留在同一工作目录，按下文准备所选模型的权重和观测。示例输入只需生成一次，每次预测都使用新的输出目录。
+
+## Uni
+
+发布的 Uni 权重要求 CUDA GPU 能在硬件上执行 BF16 运算。安装依赖后，在同一 Python 环境运行下面的检查。输出 `True` 表示当前 CUDA 显卡满足这项要求。
+
+```bash
+python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False))"
+```
+
+将权重放到 `checkpoints/uni/model.safetensors`，将 Wan 视频编解码器、文本编码器和分词器放到 `assets/wan/`。 [下载 Wan 配套文件](#下载-wan-配套文件)
+
+### 给一份观测，同时预测动作和视频
+
+脚本会生成一张由三路相机画面拼成的示例图，并填好任务刚开始时的历史字段。运行一次就能得到动作和视频。
+
+```bash
+python examples/generate_observations.py uni uni-observations
+wm-infer run --config uni --weights checkpoints/uni/model.safetensors \
+  --instruction 'Place the cup on the tray' \
+  --input uni-observations/window-0.npz \
+  --output uni-output
+```
+
+打开 `uni-output/video.mp4` 查看预测的 9 帧视频。`uni-output/action.npy` 直接保存模型预测的 32 步动作，每步有 26 个值。 [Uni 输入与输出格式](uni.zh-CN.md)
+
+## VAP
+
+使用 VAP 发布版权重和连续预测配置 `vap/ar`。将 `model.safetensors`、`config.yml`、`action_stats.json` 和 `normalizer_action.pth` 一起放到 `checkpoints/vap/`。
+
+将配套的 Qwen 文本编码器和分词器放到 `checkpoints/vap/qwen/`。需要下载时执行下面的命令。 [Qwen 配套文件](https://huggingface.co/Qwen/Qwen3.5-9B/tree/c202236235762e1c871ad0ccb60c8ee5ba337b9a)
+
+```bash
+hf download Qwen/Qwen3.5-9B --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a \
+  --local-dir checkpoints/vap/qwen
+```
+
+### 用当前观测预测接下来 32 步动作
+
+第一份输入包含三路相机画面，以及双臂当前的位置、朝向和夹爪读数。
+
+```bash
+python examples/generate_observations.py vap vap-observations
+wm-infer run --config vap/ar --weights checkpoints/vap \
+  --instruction 'Place the cup on the tray' \
+  --input vap-observations/window-0.npz \
+  --output vap-output
+```
+
+读取 `vap-output/action.npy` 查看预测的双臂目标，数组形状为 `[32, 20]`。位置和朝向使用与输入位姿相同的坐标系。
+
+### 拿到下一组观测后，继续预测动作
+
+使用上一步生成的两份文件。第二份还包含两次预测之间采集的画面和双臂实测位姿。命令依次读取两份文件，并保留第一份输入供下一轮使用。
+
+```bash
+wm-infer run --config vap/ar --weights checkpoints/vap \
+  --instruction 'Place the cup on the tray' \
+  --input vap-observations/window-0.npz \
+  --input vap-observations/window-1.npz \
+  --output vap-sequence
+```
+
+第二次预测的 32 步动作保存在 `vap-sequence/window-0001/action.npy`。 [观测格式和逐次传入数据的 Python 示例](vap.zh-CN.md)
+
+## VGA
+
+使用 VGA 发布版权重（`vga/teacher`）。将 `model.safetensors`、`config.yml` 和 `mot_chunk_relative_stats_manifest.json` 放到 `checkpoints/vga/teacher/`。清单的 `resolved_stats_file` 指向位姿和动作的数值换算文件，把对应的 JSON 一起放好。发布版权重会自动选择换算参数。VGA 和 Uni 共用 `assets/wan/` 下的 Wan 文件。 [下载 Wan 配套文件](#下载-wan-配套文件)
+
+### 生成第一个视频计划，并预测动作
+
+先生成四份连续输入供示例使用。下面的命令读取第一份。VGA 先预测接下来的场景画面，把这份预测作为视频计划来指导 32 步动作。
+
+```bash
+python examples/generate_observations.py vga vga-observations --windows 4
+wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+  --instruction 'Place the cup on the tray' \
+  --input vga-observations/window-0.npz \
+  --output vga-output
+```
+
+读取 `vga-output/action.npy` 查看预测的双臂目标，数组形状为 `[32, 20]`。位置和朝向使用与输入位姿相同的坐标系。
+
+### 继续预测，观察模型何时重新规划
+
+这条命令在同一个会话中依次读取四份文件。每轮预测都会返回 32 步动作，示例文件按执行前 24 步后发起下一轮的方式准备。后续文件包含这 24 步期间采集的画面和第 24 步结束时的双臂位姿。
+
+```bash
+wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+  --instruction 'Place the cup on the tray' \
+  --input vga-observations/window-0.npz \
+  --input vga-observations/window-1.npz \
+  --input vga-observations/window-2.npz \
+  --input vga-observations/window-3.npz \
+  --output vga-sequence
+```
+
+每次预测都会生成一组新动作。
+
+| 预测顺序 | 使用的观测 | 视频计划 | 动作文件 |
+| --- | --- | --- | --- |
+| 第一次 | `window-0.npz` | 建立第一个计划 | `vga-sequence/window-0000/action.npy` |
+| 第二次 | `window-1.npz` | 沿用第一个计划 | `vga-sequence/window-0001/action.npy` |
+| 第三次 | `window-2.npz` | 沿用第一个计划 | `vga-sequence/window-0002/action.npy` |
+| 第四次 | `window-3.npz` | 根据新观测重新规划 | `vga-sequence/window-0003/action.npy` |
+
+用 `cat vga-sequence/window-*/run.json` 查看每轮的 `replanned` 字段。值为 `true` 表示模型在这一轮重新预测了后续画面。 [使用自己的观测和数值换算参数](vga.zh-CN.md)
+
+## 下载 Wan 配套文件
+
+Uni 和 VGA 共用 Wan 视频编解码器、UMT5 文本编码器和分词器。安装任意一个模型的依赖后，按需要下载一次。分词器文件会位于 `assets/wan/google/umt5-xxl/`。 [Wan2.2-TI2V-5B 文件列表](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
+
+```bash
+python - <<'PY'
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    "Wan-AI/Wan2.2-TI2V-5B",
+    revision="921dbaf3f1674a56f47e83fb80a34bac8a8f203e",
+    allow_patterns=["Wan2.2_VAE.pth", "models_t5_umt5-xxl-enc-bf16.pth", "google/umt5-xxl/*"],
+    local_dir="assets/wan",
+)
+PY
+```
+
+如果文件放在其他目录，运行 Uni 或 VGA 时用 `--asset-dir` 指定该目录。

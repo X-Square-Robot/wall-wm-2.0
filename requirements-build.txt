@@ -1,0 +1,5 @@
+# Public build tools for source distributions and the wall-wm wheel.
+# These are not additional runtime dependencies in requirements.txt.
+setuptools==84.2.1
+wheel==0.48.0
+packaging==24.2

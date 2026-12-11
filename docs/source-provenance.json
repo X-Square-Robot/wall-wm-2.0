@@ -1,0 +1,13 @@
+{
+  "sources": {
+    "vap": {
+      "includes": "VAP model runtime, recipes and core tests"
+    },
+    "uni": {
+      "includes": "uni runtime and baseline metadata"
+    },
+    "vga": {
+      "includes": "VGA model runtime and distributed-training optimization"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+# Video-only 5B rCM. Set the four paths in your shell before launching.
+model_type: wan
+task:
+  dof_config: {action: 20}
+  agent_pos_config: {}
+  action_horizon: 128
+model:
+  # The video geometry and history contract come from the teacher checkpoint.
+  optimizations: {}
+data:
+  dataset_type: x2robot_v2
+hyperparams:
+  algorithm: rcm
+  teacher_checkpoint: ${VGA_RCM_TEACHER}
+  pretrained: ${VGA_RCM_PRETRAINED}
+  prepared_batches: ${VGA_RCM_PREPARED}
+  seed: 10235
+  gradient_accumulation_steps: 1
+  batch_size_per_gpu: 1
+  scheduler:
+    scheduler_type: constant
+    num_training_steps: 10000
+  rcm:
+    tangent_warmup: 1000
+    fake_updates: 5
+distributed:
+  backend: ddp
+  use_amp: false
+  ddp:
+    broadcast_buffers: false
+    gradient_as_bucket_view: true
+logging:
+  enable_validation: false
+  save_interval: 500
+  log_interval: 1
+checkpoint:
+  save_path: ${VGA_RCM_OUTPUT}
+debug:
+  enable_mfu: false
+  module_metrics: false
+  module_metrics_include_backward: false

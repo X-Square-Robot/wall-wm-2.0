@@ -1,0 +1,18 @@
+model:
+  architecture: wan22_5b
+  dtype: bf16
+  action_dim: 26
+  video_frames: 9
+  video_stride: 4
+  action_horizon: 32
+  tokenizer_max_len: 128
+  num_history_frames: 5
+  history_interval: 32
+  action_video_read_mode: history_current
+  history_attention_mode: causal
+  history_trainable: false
+  history_sampling: sparse
+data:
+  image_size: [384, 320]
+  source_fps: 20
+  action_normalization: identity

@@ -1,0 +1,76 @@
+# pick_up_cup 端到端测试配置
+#
+# 使用方式
+# --------
+#   dataset, sampler = X2RobotDataset.from_config("tests/data/v2_configs/pick_up_cup.yml")
+#   loader = DataLoader(dataset, batch_size=dataset.batch_size,
+#                       sampler=sampler, collate_fn=dataset.collate_fn)
+
+dataset:
+  sampler:
+    type: default
+    batch_size: 8
+    seed: 10233
+  decoder_backend: av
+
+  # ── Processors ──────────────────────────────────────────────────────────────
+  processors:
+    # ── ActionProcessor ──────────────────────────────────────────────────────
+    action:
+      action_horizon: 32          # flow 动作 horizon
+      low_dim_obs_horizon: 1
+
+      # obs: follow 臂的末端状态（输入观测）
+      obs_action_keys:
+        - follow_left_ee_cartesian_pos   # 左臂末端位置 (3D)
+        - follow_left_ee_rotation        # 左臂末端旋转 (3D euler)
+        - follow_left_gripper            # 左臂夹爪
+        - follow_right_ee_cartesian_pos  # 右臂末端位置 (3D)
+        - follow_right_ee_rotation       # 右臂末端旋转
+        - follow_right_gripper           # 右臂夹爪
+
+      # predict: master 臂的动作（预测目标）
+      predict_action_keys:
+        - master_left_ee_cartesian_pos   # 左主臂末端位置
+        - master_left_ee_rotation        # 左主臂末端旋转
+        - master_left_gripper            # 左主臂夹爪
+        - master_right_ee_cartesian_pos  # 右主臂末端位置
+        - master_right_ee_rotation       # 右主臂末端旋转
+        - master_right_gripper           # 右主臂夹爪
+
+      # model_key -> raw_json_key
+      action_key_mapping:
+        follow_left_ee_cartesian_pos:  follow_left_position
+        follow_left_ee_rotation:       follow_left_rotation
+        follow_left_gripper:           follow_left_gripper
+        follow_right_ee_cartesian_pos: follow_right_position
+        follow_right_ee_rotation:      follow_right_rotation
+        follow_right_gripper:          follow_right_gripper
+        master_left_ee_cartesian_pos:  master_left_position
+        master_left_ee_rotation:       master_left_rotation
+        master_left_gripper:           master_left_gripper
+        master_right_ee_cartesian_pos: master_right_position
+        master_right_ee_rotation:      master_right_rotation
+        master_right_gripper:          master_right_gripper
+
+    # ── VisionProcessor ──────────────────────────────────────────────────────
+    vision:
+      image_factor: 28
+      min_pixels: 3136       # 56 * 56
+      max_pixels: 1003520    # 1280 * 28 * 28
+      # cam_type -> target_size
+      resolution:
+        "0": 256   # rightImg  -> right_wrist_view
+        "1": 256   # leftImg   -> left_wrist_view
+        "2": 256   # faceImg   -> face_view
+
+  # ── 数据路径 ───────────────────────────────────────────────────────────────
+  sources:
+    - name: action
+      paths:
+        - path: ${DATA_ROOT}/datasets/small_test_set
+          task_name: pick_up_cup
+          cam_mapping:
+            rightImg: "0"
+            leftImg:  "1"
+            faceImg:  "2"

@@ -1,0 +1,1 @@
+"""VGA model components."""

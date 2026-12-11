@@ -1,0 +1,109 @@
+# RoboDojo EE-v3 full-data contract.
+#
+# Observation/proprioception is the canonical same-index state. Prediction is
+# the canonical same-index master command. The lists are intentionally ordered
+# so each master target is made relative to its paired state observation by the
+# x2robot default ActionProcessor. Do not add self_relative_keys here.
+dataset:
+  sampler:
+    type: default
+    batch_size: 1
+    seed: 10235
+    task_balance:
+      type: power_law
+      params:
+        alpha: 0.3
+  window:
+    type: fixed_window
+    obs_horizon: 1
+    action_horizon: 64
+    history_length: 0
+    history_interval: 1
+    future_length: 32
+    future_interval: 2
+    left_padding: true
+    right_padding: true
+  processors:
+    vision:
+      type: video
+      params:
+        resize_mode: fixed
+        fixed_height: 256
+        fixed_width: 320
+        cam_augmentation_list:
+          - face_view
+          - left_wrist_view
+          - right_wrist_view
+        cam_augmentation_args:
+          rotation_degrees: 2.5
+          random_resized_crop_scale: [0.8, 1.0]
+          random_resized_crop_relative_ratio: [0.9, 1.1]
+          color_jitter_brightness: 0.3
+          color_jitter_contrast: 0.3
+          color_jitter_saturation: 0.3
+          color_jitter_hue: 0.05
+          rotate_wrist_exempt: false
+          cross_camera_consistent_aug: true
+          gaussian_blur_prob: 0.0
+          gaussian_noise_prob: 0.0
+    text:
+      type: vg
+      params:
+        enable_cfg: false
+    action:
+      type: default
+      params:
+        obs_action_keys:
+          state_left_ee_cartesian_pos: 3
+          state_left_ee_rotation_6D: 6
+          state_left_gripper: 1
+          state_right_ee_cartesian_pos: 3
+          state_right_ee_rotation_6D: 6
+          state_right_gripper: 1
+        predict_action_keys:
+          master_left_ee_cartesian_pos_relative: 3
+          master_left_ee_rotation_6D_relative: 6
+          master_left_gripper: 1
+          master_right_ee_cartesian_pos_relative: 3
+          master_right_ee_rotation_6D_relative: 6
+          master_right_gripper: 1
+        # This export is explicitly same-index: state[t]/video[t] are followed
+        # by the command master[t]. Legacy x2robot datasets keep the default 1.
+        prediction_start_offset: 0
+        # Every Action chunk uses the measured state at its own first target:
+        # A0 -> state[t], A1 -> state[t+32].
+        relative_action_chunk_size: 32
+        action_key_mapping:
+          state_left_ee_cartesian_pos: state_left_position
+          state_left_ee_rotation_6D: state_left_rotation
+          state_left_gripper: state_left_gripper
+          state_right_ee_cartesian_pos: state_right_position
+          state_right_ee_rotation_6D: state_right_rotation
+          state_right_gripper: state_right_gripper
+          master_left_ee_cartesian_pos_relative: master_left_position
+          master_left_ee_rotation_6D_relative: master_left_rotation
+          master_left_gripper: master_left_gripper
+          master_right_ee_cartesian_pos_relative: master_right_position
+          master_right_ee_rotation_6D_relative: master_right_rotation
+          master_right_gripper: master_right_gripper
+        # EE-v3 stores scipy Rotation.as_euler("xyz") radians. SciPy's
+        # lower-case extrinsic XYZ equals the loader's RPY/euler matrix:
+        # Rz(yaw) @ Ry(pitch) @ Rx(roll).
+        rotation_source_repr: euler
+        rotation_repr: rotation_6d
+        rotation_keys:
+          - state_left_ee_rotation_6D
+          - master_left_ee_rotation_6D_relative
+          - state_right_ee_rotation_6D
+          - master_right_ee_rotation_6D_relative
+        normalizer_config:
+          stats_file: /path/to/stats/normalizer_keys_robodojo_ee_v3_full_master.json
+          min_key: q001
+          delta_key: delta_001
+          clip: true
+    epilogue:
+      type: vga
+      params:
+        keep_unnorm: true
+  # Rank 0 replaces this with task manifests from the full split.
+  sources: []

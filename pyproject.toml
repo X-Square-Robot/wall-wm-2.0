@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77", "wheel", "packaging>=24.2"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wall-wm-2.0"
+version = "0.1.0"
+description = "Unified VAP, uni and VGA video-action training infrastructure"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = [
+    "LICENSE", "docs/THIRD_PARTY_NOTICES.md",
+    "third_party/dmuon/LICENSE", "third_party/dmuon/NOTICE",
+    "third_party/cameractrl/LICENSE",
+    "third_party/pytorch/LICENSE",
+    "third_party/fused-muon/LICENSE",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy", "PyYAML", "Pillow", "torch", "torchvision", "safetensors",
+    "transformers", "diffusers", "peft", "einops", "timm", "imageio",
+    "matplotlib", "scipy", "av", "requests", "xxhash", "psutil",
+    "colorlog", "wandb", "msgpack", "msgpack-numpy", "websockets", "tyro",
+    "huggingface-hub", "torchdiffeq", "qwen-vl-utils", "packaging", "tqdm",
+    "ftfy", "regex", "imageio-ffmpeg", "typing-extensions",
+    "opencv-python-headless", "numba", "triton",
+]
+
+[project.scripts]
+wallx = "wall_x.config.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-timeout"]
+profiling = ["deepspeed", "rich"]
+evaluation = ["accelerate"]
+dataset-tokenizer = ["sentencepiece"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "third_party/x2robot_dataset_v2/tests", "third_party/harrix/tests"]
+addopts = "--import-mode=importlib"
+pythonpath = [".", "third_party/dmuon", "third_party/x2robot_dataset_v2", "third_party/harrix/python", "third_party/x2robot_utils/python"]
+
+[tool.ruff.lint]
+per-file-ignores = { "__init__.py" = ["F401", "E402"] }

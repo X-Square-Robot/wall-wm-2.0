@@ -1,0 +1,8 @@
+# Fragment: merge into any VAP, uni, or VGA recipe for sampled telemetry.
+debug:
+  module_metrics: true
+  module_metrics_interval_steps: 50
+  module_metrics_first_step: 0
+  module_metrics_include_backward: false
+  module_metrics_aggregate_ranks: true
+  module_metrics_max_modules: 192

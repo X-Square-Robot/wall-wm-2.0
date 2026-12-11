@@ -1,0 +1,189 @@
+model_type: wan
+task:
+  dof_config:
+    follow_left_ee_cartesian_pos: 3
+    follow_left_ee_rotation_6D: 6
+    follow_left_gripper: 1
+    follow_right_ee_cartesian_pos: 3
+    follow_right_ee_rotation_6D: 6
+    follow_right_gripper: 1
+  agent_pos_config:
+    follow_left_ee_cartesian_pos: 3
+    follow_left_ee_rotation_6D: 6
+    follow_left_gripper: 1
+    follow_right_ee_cartesian_pos: 3
+    follow_right_ee_rotation_6D: 6
+    follow_right_gripper: 1
+  action_horizon: 0
+  action_horizon_flow: 0
+model:
+  model_paths: null
+  model_id_with_origin_paths:
+  - Wan-AI/Wan2.2-TI2V-5B:diffusion_pytorch_model*.safetensors
+  - Wan-AI/Wan2.2-TI2V-5B:models_t5_umt5-xxl-enc-bf16.pth
+  - Wan-AI/Wan2.2-TI2V-5B:Wan2.2_VAE.pth
+  trainable_models:
+  - dit
+  - mot_action_tower
+  - mot_action_branch_embedding
+  - mot_proprio_encoder
+  fixed_resolution: true
+  height: 384
+  width: 320
+  mot_mosaic_layout: top_320x384
+  extra_inputs:
+  - input_image
+  enable_action: true
+  action_dim: 20
+  action_loss_weight: 1.0
+  video_loss_weight: 1.0
+  ignore_video_loss: false
+  constraint_loss_weight: 0.0
+  dct_loss_weight: 0.0
+  separate_flow_matching: false
+  action_batch_size: 1
+  action_pred_type: v_pred
+  second_head_loss_weight: 0.0
+  timestep_sample_mode: uniform
+  scheduler_shift: 5.0
+  multi_views: false
+  num_views: 1
+  view_as_tokens: false
+  prompt_template: '{instruction}'
+  use_qwen25: false
+  use_qwen35: false
+  mot_enabled: true
+  mot_action_chunk_size: 32
+  mot_action_horizon: 128
+  mot_action_hidden_dim: 1536
+  mot_action_ffn_dim: 7168
+  mot_dit_init_action_tower: true
+  mot_zero_init_action_head: true
+  mot_video_attention_mask_mode: first_frame_causal
+  mot_num_history_frames: 17
+  mot_detach_history_kv: false
+  mot_joint_history_chunks: 0
+  mot_rolling_context: true
+  mot_context_actions: false
+  mot_context_dropout: 0.15
+  mot_action_context_chunks: 1
+  mot_event_zero_rope: true
+  mot_history_stride: 2
+  mot_history_clip: true
+  mot_video_rope_stride: 8
+  mot_action_train_timestep_mode: per_chunk
+  mot_synchronous_denoising: true
+  mot_video_train_shift: 3.0
+  mot_video_loss_time_weight: constant
+  mot_video_pure_noise_prob: 0.1
+  mot_batch_video_history: true
+  mot_action_train_shift: 1.0
+  mot_video_inference_shift: 5.0
+  mot_action_inference_shift: 1.0
+  mot_action_continuity:
+    contract: ee20_linear200
+    position_weight: 0.001
+    rotation_weight: 0.001
+    max_sigma: 0.5
+    start_step: 30000
+    warmup_steps: 1000
+  mot_action_loss_dim_weights: null
+  mot_action_loss_noise_candidates: 1
+  mot_action_loss_noise_select: chunk
+  mot_action_loss_time_weight: constant
+  mot_proprio_dim: 20
+  mot_proprio_route: token_add
+  mot_proprio_dropout: 0.3
+  mot_proprio_arm_tokens: false
+  mot_action_cross_attn: false
+  mot_action_chunk_causal: true
+  mot_clean_obs_context: false
+  mot_action_rope: content_memory
+  optimizations:
+    fused_pointwise: true
+    vae_full_sequence: false
+    manual_residual_norm: true
+    mot_compile_blocks: false
+    mot_frame_sparse: false
+    mot_history_compact: false
+    mot_history_fast_attention: false
+    mot_history_debug: false
+    fsdp_reshard_after_forward: false
+    fsdp_reshard_checkpointed_blocks: true
+data:
+  dataset_type: x2robot_v2
+  dataset_config_path: ${PREPARED_DIR}/data.yml
+  mot_video_stride: 2
+  mot_chunk_relative_action: true
+  num_workers: 4
+  prefetch_factor: 1
+  streaming_in_order: true
+  pin_memory: true
+  prefetch_frozen_inputs: true
+  prefetch_frozen_inputs_async: false
+  prefetch_frozen_inputs_after_forward: false
+  build_val_dataset: false
+  val_num_workers: 0
+hyperparams:
+  num_epoch: 999
+  batch_size_per_gpu: 1
+  gradient_accumulation_steps: 4
+  seed: 42
+  optimizer:
+    optimizer_type: adamw
+    learning_rate: 2.0e-05
+    betas:
+    - 0.9
+    - 0.95
+    weight_decay: 0.01
+    eps: 1.0e-08
+    fused: true
+    max_grad_norm: 1.0
+  scheduler:
+    scheduler_type: cosine
+    num_warmup_steps: 2000
+    num_training_steps: 200000
+    min_lr: 2.0e-06
+distributed:
+  backend: fsdp2
+  use_mixed_precision: true
+  bf16: true
+  use_amp: false
+  use_gradient_checkpointing: true
+  gradient_checkpoint_num_layers: 18
+  fsdp:
+    sharding_strategy: full_shard
+    cpu_offload: false
+    reduce_dtype: fp32
+logging:
+  log_name: vga_mot_wan22_ti2v5b
+  mot_visualize_source: train
+  mot_visualize_seed: 10235
+  mot_visualize_interval: 1000
+  mot_visualize_samples: 2
+  mot_visualize_denoise_steps: 20
+  log_project: vga-spatial-memory
+  use_wandb: false
+  wandb_offline: true
+  log_interval: 1
+  save_interval: 1000
+  epoch_save_interval: 999999
+  param_norm_interval: 100
+  enable_validation: false
+  val_interval: 1000000000
+checkpoint:
+  require_training_state: false
+  restore_dataset_state: false
+  save_path: ${SAVE_PATH}
+  keep_last: 2
+  resume_from: null
+  rebase_learning_rate: false
+debug:
+  enable_mfu: false
+  module_metrics: false
+  module_metrics_include_backward: false
+  fused_pointwise: true
+  vae_native_spatial_padding: true
+  show_time_details: false
+  step_timing_every: 10
+  step_timing_first: 3

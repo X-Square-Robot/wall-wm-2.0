@@ -1,0 +1,161 @@
+# Run your first prediction
+
+Choose the model that matches your local weights. You also need a CUDA GPU and Python 3.10 or later. The example script generates `.npz` input files with camera images and any other inputs the model needs.
+
+In each example, `action.npy` is a NumPy array with one row per predicted step. Its columns follow the model's action format.
+
+## Install
+
+For a source install, work from `wm-infer/` in the repository or the root of the unpacked source package. To install from a `.whl` file, copy `examples/` and `docs/examples/` from the matching source release into your working directory, keeping their relative paths.
+
+If you need a Python environment, create and activate it in the working directory.
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+```
+
+### Install from source
+
+Run the command for your model from the source directory. The name in brackets selects the dependencies for that model.
+
+| Model | Install command |
+| --- | --- |
+| Uni | `python -m pip install '.[uni]'` |
+| VAP | `python -m pip install '.[vap]'` |
+| VGA | `python -m pip install '.[vga]'` |
+
+### Install from a .whl file
+
+Pass the path to your downloaded `.whl` file. Add `[uni]`, `[vap]` or `[vga]` to install that model's dependencies.
+
+```bash
+python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
+```
+
+After installation, stay in the working directory and follow your model's setup below. Generate the example inputs once and choose a fresh output directory for each prediction run.
+
+## Uni
+
+The released Uni weights require a CUDA GPU that can run BF16 operations in hardware. After installing the Uni dependencies, run this check in the same Python environment. `True` means the current CUDA device meets this requirement.
+
+```bash
+python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False))"
+```
+
+Place the weights at `checkpoints/uni/model.safetensors` and the Wan video encoder and decoder, text encoder and tokenizer in `assets/wan/`. [Download the Wan files](#wan-assets)
+
+### Predict actions and video from one observation
+
+The script generates an example image with the three camera views joined together. It also fills the history fields for the start of a task before any earlier images are available. One prediction produces both actions and video.
+
+```bash
+python examples/generate_observations.py uni uni-observations
+wm-infer run --config uni --weights checkpoints/uni/model.safetensors \
+  --instruction 'Place the cup on the tray' \
+  --input uni-observations/window-0.npz \
+  --output uni-output
+```
+
+Open `uni-output/video.mp4` to see the nine predicted frames. `uni-output/action.npy` stores the model's output for 32 action steps, with 26 values per step. [Uni input and output formats](uni.md)
+
+## VAP
+
+For the released VAP weights used with successive predictions (`vap/ar`), put `model.safetensors`, `config.yml`, `action_stats.json` and `normalizer_action.pth` together in `checkpoints/vap/`.
+
+Place the paired Qwen text encoder and tokenizer in `checkpoints/vap/qwen/`. To download them, run the following command. [Qwen files](https://huggingface.co/Qwen/Qwen3.5-9B/tree/c202236235762e1c871ad0ccb60c8ee5ba337b9a)
+
+```bash
+hf download Qwen/Qwen3.5-9B --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a \
+  --local-dir checkpoints/vap/qwen
+```
+
+### Predict the next 32 action steps
+
+The first input contains three camera images and the current position, orientation and gripper reading of each arm.
+
+```bash
+python examples/generate_observations.py vap vap-observations
+wm-infer run --config vap/ar --weights checkpoints/vap \
+  --instruction 'Place the cup on the tray' \
+  --input vap-observations/window-0.npz \
+  --output vap-output
+```
+
+Read `vap-output/action.npy` for the predicted targets of both arms. The array has shape `[32, 20]`. Positions and orientations use the same coordinate frame as the input pose.
+
+### Continue with a second observation
+
+Use the two files generated above. The second includes the images and measured arm poses from the movement between predictions. The command processes the two files in order and retains the first input for the next prediction.
+
+```bash
+wm-infer run --config vap/ar --weights checkpoints/vap \
+  --instruction 'Place the cup on the tray' \
+  --input vap-observations/window-0.npz \
+  --input vap-observations/window-1.npz \
+  --output vap-sequence
+```
+
+The next 32 action steps are in `vap-sequence/window-0001/action.npy`. [Observation format and Python example for successive predictions](vap.md)
+
+## VGA
+
+For the released VGA weights (`vga/teacher`), put `model.safetensors`, `config.yml` and `mot_chunk_relative_stats_manifest.json` in `checkpoints/vga/teacher/`. That manifest points to the file containing the conversion values for measured poses and predicted actions. Include the JSON file named by `resolved_stats_file`. The released weights select those values automatically. Uni and VGA share the Wan files in `assets/wan/`. [Download the Wan files](#wan-assets)
+
+### Make the first video plan and predict actions
+
+Generate four successive inputs for this example. The command below uses the first one. VGA predicts how the scene will look next and uses that prediction, called a video plan, to guide 32 action steps.
+
+```bash
+python examples/generate_observations.py vga vga-observations --windows 4
+wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+  --instruction 'Place the cup on the tray' \
+  --input vga-observations/window-0.npz \
+  --output vga-output
+```
+
+Read `vga-output/action.npy` for the predicted targets of both arms. The array has shape `[32, 20]`. Positions and orientations use the same coordinate frame as the input pose.
+
+### Continue the task and refresh the plan
+
+This command reads all four files in one session. Each prediction returns 32 action steps. The example files represent an interval of 24 executed steps before each new prediction. Each later file includes images captured during those steps and the arm poses at the end of the interval.
+
+```bash
+wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+  --instruction 'Place the cup on the tray' \
+  --input vga-observations/window-0.npz \
+  --input vga-observations/window-1.npz \
+  --input vga-observations/window-2.npz \
+  --input vga-observations/window-3.npz \
+  --output vga-sequence
+```
+
+Each prediction produces a new set of actions.
+
+| Prediction | Observation | Video plan | Action file |
+| --- | --- | --- | --- |
+| 1 | `window-0.npz` | Build the first plan | `vga-sequence/window-0000/action.npy` |
+| 2 | `window-1.npz` | Reuse the first plan | `vga-sequence/window-0001/action.npy` |
+| 3 | `window-2.npz` | Reuse the first plan | `vga-sequence/window-0002/action.npy` |
+| 4 | `window-3.npz` | Build a new plan | `vga-sequence/window-0003/action.npy` |
+
+Run `cat vga-sequence/window-*/run.json` to read each prediction's `replanned` field. A value of `true` means the model generated a new prediction of the upcoming scene on that call. [Use your own inputs and scaling values](vga.md)
+
+## Wan assets
+
+Uni and VGA use the same Wan video autoencoder, UMT5 text encoder and tokenizer. After installing either model's dependencies, run this once if you need those files. It preserves the tokenizer's `google/umt5-xxl/` directory under `assets/wan/`. [Wan2.2-TI2V-5B files](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
+
+```bash
+python - <<'PY'
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    "Wan-AI/Wan2.2-TI2V-5B",
+    revision="921dbaf3f1674a56f47e83fb80a34bac8a8f203e",
+    allow_patterns=["Wan2.2_VAE.pth", "models_t5_umt5-xxl-enc-bf16.pth", "google/umt5-xxl/*"],
+    local_dir="assets/wan",
+)
+PY
+```
+
+If you keep these files elsewhere, pass `--asset-dir` with their directory to Uni or VGA.

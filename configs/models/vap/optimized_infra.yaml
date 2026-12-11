@@ -1,0 +1,194 @@
+# VAP production infra template. Set VAP_DATA_CONFIG, VAP_ACTION_STATS,
+# VAP_TEXT_FEATURE_CACHE_PATH and VAP_OUTPUT before validation/training.
+# Keep the original checkpoint recipe when doing exact production resume.
+checkpoint:
+  model_init_allowed_missing_keys: []
+  resume_from: null
+  save_path: ${VAP_OUTPUT}
+  strict_model_load: false
+  try_harder: false
+  # Exact resume: set resume_from and require_training_state=true together.
+  require_training_state: false
+  restore_dataset_state: true
+  rebase_learning_rate: false
+data:
+  dataset_type: x2robot_v2
+  dataset_config_path: ${VAP_DATA_CONFIG}
+  val_dataset_config_path: null
+  event_level: true
+  obs_horizon: 1
+  history_length: 0
+  history_interval: 1
+  future_length: 32
+  future_interval: 2
+  image_history_length: 1
+  image_horizon: 32
+  action_history_length: 0
+  build_val_dataset: false
+  normalizer_config:
+    customized_action_statistic_dof: ${VAP_ACTION_STATS}
+    min_key: q001
+    delta_key: delta_001
+  num_workers: 2
+  prefetch_factor: 2
+  pin_memory: true
+  persistent_workers: true
+  # false favors throughput; async worker completion order can vary batch
+  # composition across runs. Use true for ordered delivery, then revalidate
+  # performance and data semantics.
+  in_order: false
+  h2d_prefetch: true
+debug:
+  enable_mfu: false
+  enable_mfu_profile: false
+  max_steps: 0
+  module_metrics: false
+  module_metrics_interval_steps: 50
+  module_metrics_first_step: 5
+  module_metrics_include_backward: false
+  module_metrics_aggregate_ranks: true
+  module_metrics_max_modules: 192
+  show_time_details: false
+  torch_compile: false
+  torch_compile_backend: inductor
+  torch_compile_dynamic: false
+  torch_compile_fullgraph: false
+  torch_compile_mode: default
+distributed:
+  backend: dmuon
+  bf16: true
+  dmuon:
+    hsdp_replicate_size: 1
+    sharding_strategy: _hybrid_shard_zero2
+  use_amp: false
+  use_gradient_checkpointing: false
+  use_gradient_checkpointing_offload: false
+  use_mixed_precision: true
+hyperparams:
+  batch_size_per_gpu: 8
+  gradient_accumulation_steps: 1
+  num_epoch: 20
+  optimizer:
+    adamw_lr: 1.0e-05
+    learning_rate: 1.0e-05
+    max_grad_norm: 1.0
+    muon_lr: 1.0e-05
+    optimizer_type: dmuon
+  scheduler:
+    min_lr: 1.0e-06
+    num_training_steps: 300000
+    num_warmup_steps: 1000
+    scheduler_type: cosine
+  seed: 10233
+logging:
+  enable_validation: false
+  epoch_save_interval: 1
+  log_interval: 1
+  log_name: vap_optimized_infra
+  log_project: VAP-Pretrain
+  perf_log_skip_steps: 5
+  save_interval: 5000
+  use_wandb: false
+  val_interval: 2000
+model:
+  action_dim: 20
+  action_expert_dim: 1024
+  action_flow:
+    inference_steps: 8
+    sample_mode: uniform
+    shift: 1.0
+    train_timesteps: 1000
+  action_loss_weight: 1.0
+  action_steps_per_chunk: 32
+  ar_loss_scale: 2.0
+  architecture_version: vap.qwen_joint_ivava.v2
+  attention_backend: flex_attention
+  base_model_id: Wan-AI/Wan2.2-TI2V-5B
+  enable_action: false
+  extra_inputs:
+  - input_image
+  fixed_resolution: true
+  height: 256
+  inference: false
+  joint_head_dim: 128
+  joint_num_heads: 24
+  max_views: 64
+  model_id_with_origin_paths:
+  - Wan-AI/Wan2.2-TI2V-5B:diffusion_pytorch_model*.safetensors
+  - Wan-AI/Wan2.2-TI2V-5B:models_t5_umt5-xxl-enc-bf16.pth
+  - Wan-AI/Wan2.2-TI2V-5B:Wan2.2_VAE.pth
+  model_paths: null
+  multi_views: true
+  num_interleave_chunks: 2
+  num_views: 3
+  parallel_teacher_forcing: true
+  prompt_template: '{instruction}'
+  qwen25_cascade_t5: false
+  qwen35_cascade_t5: false
+  qwen35_text_recipe: plain_text_head_truncate_eos_last_hidden_v1
+  qwen35_truncation: head
+  rope_axes_dim:
+  - 8
+  - 36
+  - 42
+  - 42
+  text_encoder_backend: qwen35_cache
+  # Must equal the external cache content id; the public reference cache is 5c745ef1...
+  text_feature_cache_id: 5c745ef1bf674f6bf7c8f5b2f7fce5633856ff2fa7d928c04663c6fde18554f6
+  text_feature_cache_online_fallback: false
+  text_feature_cache_path: ${VAP_TEXT_FEATURE_CACHE_PATH}
+  text_feature_hidden_dim: 4096
+  text_feature_seq_len: 512
+  text_injection_mode: joint_ivava_prefix
+  text_position_mode: negative_time_4d
+  text_projector_output_dim: 3072
+  trainable_models: null
+  training_mode: paired_ivava
+  use_qwen25: false
+  use_qwen35: false
+  vae_temporal_stride: 4
+  validation:
+    action_openloop: false
+    num_val_samples: 1
+  video_flow:
+    inference_steps: 50
+    sample_mode: uniform
+    shift: 5.0
+    train_timesteps: 1000
+  video_frames_per_chunk: 16
+  video_loss_weight: 1.0
+  width: 320
+  optimizations:
+    physical_attention: true
+    text_capacity: 64
+    flex_block_size: 64
+    fused_rope: true
+    rope_forward_cache: false
+    rope_fp32_cache: false
+    compile_blocks: true
+    compile_mode: max-autotune-no-cudagraphs
+    compile_aux: false
+    compile_vae_encode: true
+    compile_vae_memory: false
+    vae_channels_last: true
+    vae_encode_chunk_size: 16
+    qwen35_cache_gpu_resident: false
+    foreach_adamw: true
+model_type: vap
+task:
+  action_horizon: 64
+  action_horizon_flow: 64
+  agent_pos_config:
+    follow_left_ee_cartesian_pos: 3
+    follow_left_ee_rotation_6D: 6
+    follow_left_gripper: 1
+    follow_right_ee_cartesian_pos: 3
+    follow_right_ee_rotation_6D: 6
+    follow_right_gripper: 1
+  dof_config:
+    follow_left_ee_cartesian_pos_relative: 3
+    follow_left_ee_rotation_6D_relative: 6
+    follow_left_gripper: 1
+    follow_right_ee_cartesian_pos_relative: 3
+    follow_right_ee_rotation_6D_relative: 6
+    follow_right_gripper: 1

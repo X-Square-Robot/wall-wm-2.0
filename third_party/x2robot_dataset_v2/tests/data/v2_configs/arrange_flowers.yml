@@ -1,0 +1,57 @@
+# arrange_flowers 端到端测试配置（bench_gop30_test）
+#
+# 对齐说明
+# --------
+# bench_gop30_test 使用 _ROBOCHALLENGE_MAPPING：
+#   model_key == raw_json_key（无需 action_key_mapping）
+# obs/predict 均为 follow 臂（单臂场景，无 master）
+#
+# 使用方式
+# --------
+#   dataset, sampler = X2RobotDataset.from_config("tests/data/v2_configs/arrange_flowers.yml")
+
+dataset:
+  sampler:
+    type: default
+    batch_size: 8
+    seed: 42
+  decoder_backend: av
+
+  # ── Processors ──────────────────────────────────────────────────────────────
+  processors:
+    # ── ActionProcessor ──────────────────────────────────────────────────────
+    action:
+      action_horizon: 32
+      low_dim_obs_horizon: 1
+
+      # robochallenge 数据 model_key == raw_key，无需 action_key_mapping
+      obs_action_keys:
+        - follow_right_position
+        - follow_right_rotation
+        - follow_right_gripper
+
+      predict_action_keys:
+        - follow_right_position
+        - follow_right_rotation
+        - follow_right_gripper
+
+    # ── VisionProcessor ──────────────────────────────────────────────────────
+    vision:
+      image_factor: 28
+      min_pixels: 3136
+      max_pixels: 1003520
+      resolution:
+        "0": 256   # right_realsense_rgb
+        "1": 256   # arm_realsense_rgb
+        "2": 256   # global_realsense_rgb
+
+  # ── 数据路径 ───────────────────────────────────────────────────────────────
+  sources:
+    - name: action
+      paths:
+        - path: ${DATA_ROOT}/datasets/bench_gop30_test/robochallenge_arrange_flowers
+          task_name: arrange_flowers
+          cam_mapping:
+            right_realsense_rgb:  "0"
+            arm_realsense_rgb:    "1"
+            global_realsense_rgb: "2"

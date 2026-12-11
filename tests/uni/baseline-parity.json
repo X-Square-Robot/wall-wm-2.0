@@ -1,0 +1,165 @@
+{
+  "reference_sha256": {
+    "uni.py": "eec6074bdb729bf873fc1057cf712eb4ce20c743272d69caa8919cbaa154b6b1",
+    "factory.py": "91446996f2349e8dc70e60238d8eff9041382b8c9532deff50a2ef6cb955f2ce",
+    "core/tva_tasks.py": "805eabd483129676886d50e492f076555d457b1128057abf573032c35481376a",
+    "core/models/wan_video_dit.py": "e80532e01bf8f95a381d9dd1f3860176fb6e09fcfccc4a118de44cc8ba3fc56d",
+    "core/models/action_dit.py": "db7992f17be058b01cace2f318d87ccb4596f6f89a4e5ac6b3925681ebb9505a",
+    "core/models/attn_backend.py": "4c87db844917c8df634b42546fd601954505c8bb217334ecfce3aa096eed892a",
+    "core/models/helpers/gradient.py": "ba5d8f7272eb029dc6cd2849ca99b70f6ad5abb838d21c818beb0590620dc793",
+    "core/models/schedulers/scheduler_continuous.py": "635cd41a63a8073852a23b6e93b23459757f7b81e7dcea8f02fc1b00c0d4fc44"
+  },
+  "production_d26_configs_equal": true,
+  "tiny_math_parity": [
+    {
+      "dtype": "fp32",
+      "train": {
+        "ti2a": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 0.9999999999999991,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "ti2va": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 0.999999999999998,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "ti2v": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 0.9999999999999969,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "tia2v": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 0.999999999999995,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "tiv2a": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 0.9999999999999983,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "mixed_all_five": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 0.9999999999999936,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "padded": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 0.9999999999999948,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "all_invalid": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 1.0,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        }
+      },
+      "infer": {
+        "ti2a": {
+          "trajectory_max_abs": 0.0
+        },
+        "ti2va": {
+          "trajectory_max_abs": 0.0
+        },
+        "tiav": {
+          "trajectory_max_abs": 0.0
+        },
+        "tiva": {
+          "trajectory_max_abs": 0.0
+        }
+      }
+    },
+    {
+      "dtype": "bf16",
+      "train": {
+        "ti2a": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 1.0,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "ti2va": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 1.0000000000000002,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "ti2v": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 1.0,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "tia2v": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 1.0000000000000022,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "tiv2a": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 0.9999999999999998,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "mixed_all_five": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 1.0000000000000004,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "padded": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 1.0000000000000007,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        },
+        "all_invalid": {
+          "loss_max_abs": 0.0,
+          "gradient_max_abs": 0.0,
+          "gradient_cosine": 1.0,
+          "gradient_norm_ratio": 1.0,
+          "rng_equal": true
+        }
+      },
+      "infer": {
+        "ti2a": {
+          "trajectory_max_abs": 0.0
+        },
+        "ti2va": {
+          "trajectory_max_abs": 0.0
+        },
+        "tiav": {
+          "trajectory_max_abs": 0.0
+        },
+        "tiva": {
+          "trajectory_max_abs": 0.0
+        }
+      }
+    }
+  ]
+}

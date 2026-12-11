@@ -1,0 +1,81 @@
+model_type: uni
+task:
+  dof_config: {action: 26}
+  agent_pos_config: {}
+  action_horizon: 32
+  action_horizon_flow: 32
+model:
+  architecture: wan22_5b
+  action_dim: 26
+  dtype: bf16
+  asset_dir: ${UNI_ASSETS}
+  # Optional formal ActionDiT backbone init; null means random ActionDiT
+  # (flow smoke only, not a formal production initialization).
+  action_dit_pretrained_path: null
+  num_history_frames: 5
+  history_interval: 32
+  action_video_read_mode: history_current
+  history_trainable: false
+  history_attention_mode: causal
+  history_sampling: sparse
+  use_gradient_checkpointing: true
+  optimizations:
+    compile_mot: true
+    fuse_qkv: true
+    checkpoint_attention: false
+    cache_static_action_rope: false
+    prompt_cache_size: 256
+    vae_latent_cache_size: 256
+    fsdp_reshard_after_forward: false
+data:
+  dataset_type: uni_npz
+  manifest: ${UNI_MANIFEST}
+  image_size: [384, 320]
+  action_normalization: identity
+  task_mix: {ti2va: 4, ti2v: 1}
+  prefetch_workers: 2
+  prefetch_factor: 2
+  pin_memory: true
+  prefetch_frozen_inputs: false
+hyperparams:
+  num_epoch: 999
+  batch_size_per_gpu: 8
+  gradient_accumulation_steps: 1
+  seed: 42
+  seed_across_ranks: different
+  optimizer:
+    optimizer_type: adamw
+    learning_rate: 2.0e-5
+    betas: [0.9, 0.95]
+    weight_decay: 0.01
+    eps: 1.0e-8
+    fused: true
+    max_grad_norm: 1.0
+  scheduler:
+    scheduler_type: cosine
+    num_warmup_steps: 5000
+    num_training_steps: 800000
+    min_lr: 2.0e-6
+distributed:
+  backend: fsdp2
+  use_mixed_precision: true
+  bf16: true
+  use_gradient_checkpointing: true
+  gradient_checkpoint_num_layers: 30
+  fsdp:
+    sharding_strategy: full_shard
+    reduce_dtype: bf16
+logging:
+  use_wandb: false
+  enable_validation: false
+  log_interval: 10
+  save_interval: 10000
+checkpoint:
+  save_path: ${UNI_OUTPUT}
+  keep_last: 2
+  restore_dataset_state: true
+debug:
+  enable_mfu: false
+  module_metrics: false
+  module_metrics_include_backward: false
+  step_timing_every: 10

@@ -1,0 +1,74 @@
+DMuon
+Copyright 2026 X-Square-Robot
+
+This product is licensed under the Apache License, Version 2.0 (see the LICENSE
+file). This NOTICE file records attributions for third-party code that DMuon
+incorporates or adapts, and the projects that DMuon's design draws on.
+
+================================================================================
+Incorporated / adapted code
+================================================================================
+
+1. quack — CuteDSL kernels
+   https://github.com/Dao-AILab/quack
+   Copyright (c) 2025-2026 Wentao Guo, Ted Zadouri, Tri Dao.
+   Licensed under the Apache License, Version 2.0.
+
+   Files under dmuon/kernels/ (cache_utils.py, compile_utils.py,
+   cute_dsl_utils.py, dsl_utils.py, fragment_utils.py, syrk_cute.py) contain
+   vendored or adapted quack code. syrk_quack.py wraps the separately installed
+   quack-kernels package, and syrk_backends.py contains local dispatch logic.
+   The original copyright headers are retained in derived files. Files that
+   DMuon has modified from the upstream version are marked accordingly.
+
+
+2. fused-muon — SYRK implementation
+   https://github.com/StarrickLiu/fused-muon
+   Xingchen Liu and contributors. Licensed under the Apache License, Version 2.0.
+   dmuon/kernels/syrk_cute.py adapts csrc/syrk_common.cuh from public revision
+   740a4d76253e7277da4fd7cf911bed7bd482b31f to Python CuteDSL and DMuon's
+   compilation and dispatch interfaces. The original import revision is not
+   established. The upstream license declaration is retained in
+   third_party/fused-muon/LICENSE. Local modification notices are in the source.
+
+
+3. gram-newton-schulz
+   https://github.com/Dao-AILab/gram-newton-schulz
+   The Gram-space Newton-Schulz iteration in dmuon/optim/newton_schulz.py
+   (per-step coefficients, restart mechanism, and mixed-precision pipeline) is
+   adapted from this project. Refer to the upstream repository for its license
+   terms.
+
+4. PyTorch — FSDP2 copied utilities
+   https://github.com/pytorch/pytorch/tree/v2.7.0
+   Copyright the PyTorch contributors. Licensed under the BSD-3-Clause license.
+   dmuon/_core/internal_utils.py copies the executable statements of
+   alloc_storage, free_storage, unsafe_setattr_param and
+   set_requires_grad_if_needed from
+   torch/distributed/fsdp/_fully_shard/_fsdp_param.py at v2.7.0, with local
+   docstrings added for integration documentation. The complete upstream core
+   license is retained in third_party/pytorch/LICENSE.
+
+================================================================================
+Design inspiration (no code incorporated)
+================================================================================
+
+5. Muon optimizer — Keller Jordan et al.
+   https://github.com/KellerJordan/Muon
+   The original Muon optimizer (momentum orthogonalization via Newton-Schulz
+   iteration) that DMuon provides a distributed implementation of.
+
+6. Moonlight — "Muon is Scalable for LLM Training", Moonshot AI (Kimi)
+   https://github.com/MoonshotAI/Moonlight
+   Copyright (c) Moonshot AI.
+   DMuon's distributed design, and the weight-decay and update-scale
+   adjustments that make Muon a drop-in AdamW replacement, are inspired by
+   Moonlight's ZeRO-1 Muon implementation.
+
+7. PyTorch — FSDP2 (fully_shard, MixedPrecisionPolicy)
+   https://github.com/pytorch/pytorch
+   Copyright (c) Meta Platforms, Inc. and affiliates, and the PyTorch
+   contributors. Licensed under the BSD-3-Clause license.
+   DMuon composes with PyTorch's FSDP2 and mirrors the semantics and naming of
+   its mixed-precision and sharding APIs (e.g. param_dtype, cast_forward_inputs,
+   reshard_after_forward).

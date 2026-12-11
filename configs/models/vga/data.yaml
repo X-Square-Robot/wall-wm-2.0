@@ -1,0 +1,288 @@
+dataset:
+  dataset_type: streaming
+  decoder_backend: av
+  filter_workers: 8
+  bad_sample_tolerance:
+    enabled: true
+    report_path: ${SAVE_PATH}/bad_samples.jsonl
+    max_retries: 16
+    all_bad_batch_policy: synchronized_skip
+  av_sync:
+    enabled: true
+    table_path: ${RESOURCE_ROOT}/av_sync.json
+    source_anchor: ${AV_SYNC_SOURCE_ANCHORS}
+    min_confidence: 0.6
+  sampler:
+    type: mot_episode_anchor
+    anchor_stride: 1
+    max_anchors_per_episode: 8
+    batch_size: 16
+    seed: 10235
+  window:
+    type: mixed_caption_window
+    obs_horizon: 1
+    action_horizon: 128
+    history_length: 64
+    history_interval: 2
+    future_length: 64
+    future_interval: 2
+    left_padding: true
+    right_padding: false
+    params:
+      chunk_size: 32
+      anchors_per_episode: 8
+      max_chunks: 4
+      history_units: raw
+      pin_episode_first_frame: false
+      caption_sources:
+      - action_caption
+      - segment_caption
+      - human_segment_caption
+      min_motion_frames: 4
+      takeover_command_margin: 8
+      video_only_single_event_probability: 0.3
+  filters:
+  - type: reject
+    params:
+      reject_episode_name_regex:
+      - (?i)(test|benchmark|eval|测试|基准测试)
+      invalid_keys:
+      - vague_sample
+      - out_of_3_sigma
+      - gripper_fast_oscillations
+      - select_low_quality
+      - select_not_standard
+      - No_action
+      - Switch_Over_Range
+      - rot_out_of_range
+      check_frame_alignment: false
+      check_metadata_frame_alignment: true
+      alignment_tolerance: 0
+      dirty_episodes_files:
+      - ${RESOURCE_ROOT}/exclude.json.gz
+      online_real_robot_qc: true
+  - type: static_window
+    params:
+      mode: strict
+      threshold: 0.004
+      keep_tail_ratio: 0.0
+      normalize_mode: global_stats
+      action_keys:
+        follow_left_ee_cartesian_pos: 3
+        follow_left_ee_rotation_6D: 6
+        follow_left_gripper: 1
+        follow_right_ee_cartesian_pos: 3
+        follow_right_ee_rotation_6D: 6
+        follow_right_gripper: 1
+      rotation_keys:
+      - follow_left_ee_rotation_6D
+      - follow_right_ee_rotation_6D
+      rotation_repr: rotation_6d
+      rotation_source_repr: auto
+      action_key_mapping:
+        follow_left_ee_cartesian_pos:
+        - follow_left_position
+        - robot_left_pose_related_position
+        follow_left_ee_rotation_6D:
+        - follow_left_rotation
+        - robot_left_pose_related_rotation
+        follow_left_gripper:
+        - follow_left_gripper
+        follow_right_ee_cartesian_pos:
+        - follow_right_position
+        - robot_right_pose_related_position
+        follow_right_ee_rotation_6D:
+        - follow_right_rotation
+        - robot_right_pose_related_rotation
+        follow_right_gripper:
+        - follow_right_gripper
+      normalizer_config:
+        type: min_max
+        stats_file: ${RESOURCE_ROOT}/stats/static_motion.json
+        min_key: q001
+        delta_key: delta_001
+  - type: takeover
+    params:
+      mode: only_if_present
+      annotated_name_regex: '@TAKE_OVER_MODE@'
+      reject_unannotated_takeover: true
+      min_segment_frames: 129
+      read_episode_json_file_list: true
+  processors:
+    vision:
+      type: motion_required_views
+      params:
+        resize_mode: fixed
+        fixed_height: 240
+        fixed_width: 320
+        fixed_interpolation: bilinear
+        required_views:
+        - face_view
+        - left_wrist_view
+        - right_wrist_view
+        missing_view_fill: black
+        motion_threshold: 0.015
+        min_motion_pairs: 2
+        motion_sample_stride: 8
+    text:
+      type: vg_mixed_caption
+      params:
+        caption_horizon: 128
+        caption_sources:
+        - action_caption
+        - segment_caption
+        - human_segment_caption
+        caption_joiner: '; '
+        enable_cfg: true
+        cfg_fixed_ratio: 0.1
+        event_templates:
+        - 'The events in the current video window are: {text}'
+        - 'The current sequence of events is: {text}'
+        task_templates:
+        - 'The whole task instruction is: {text}'
+        - 'The overall task is: {text}'
+        instruction_key_prob:
+          instruction: 0.5
+          instruction_augmented: 0.5
+        event_augmentation_config: ${LINEAR_RESOURCE_ROOT}/event_augmentation.json
+    action:
+      type: mixed_ee20chunkrel
+      params:
+        platform_motion_filter:
+          enabled: true
+          motion_trim_fraction: 0.05
+          head_rotation_rad: 0.035
+          base_translation_m: 0.01
+          base_rotation_rad: 0.035
+          base_speed_m_s: 0.02
+          base_yaw_speed_rad_s: 0.05
+          lift_translation_m: 0.005
+          cache_entries: 32
+          cache_mib: 16
+        master_follower:
+          episode_types: ${MASTER_FOLLOWER_EPISODE_TYPES}
+          master_key_mapping:
+            follow_left_ee_cartesian_pos_relative: master_left_position
+            follow_left_ee_rotation_6D_relative: master_left_rotation
+            follow_left_gripper: master_left_gripper
+            follow_right_ee_cartesian_pos_relative: master_right_position
+            follow_right_ee_rotation_6D_relative: master_right_rotation
+            follow_right_gripper: master_right_gripper
+          position_pairs:
+            left:
+            - follow_left_ee_cartesian_pos_relative
+            - follow_left_ee_cartesian_pos
+            right:
+            - follow_right_ee_cartesian_pos_relative
+            - follow_right_ee_cartesian_pos
+          lag:
+            mode: auto
+            max_lag: 8
+            fixed_lag: 2
+            min_corr_gain: 0.05
+          vr_follower_pose: true
+        obs_action_keys:
+          follow_left_ee_cartesian_pos: 3
+          follow_left_ee_rotation_6D: 6
+          follow_left_gripper: 1
+          follow_right_ee_cartesian_pos: 3
+          follow_right_ee_rotation_6D: 6
+          follow_right_gripper: 1
+        predict_action_keys:
+          follow_left_ee_cartesian_pos_relative: 3
+          follow_left_ee_rotation_6D_relative: 6
+          follow_left_gripper: 1
+          follow_right_ee_cartesian_pos_relative: 3
+          follow_right_ee_rotation_6D_relative: 6
+          follow_right_gripper: 1
+        action_key_mapping:
+          follow_left_ee_cartesian_pos:
+          - follow_left_position
+          - robot_left_pose_related_position
+          follow_left_ee_cartesian_pos_relative:
+          - follow_left_position
+          - robot_left_pose_related_position
+          follow_left_ee_rotation_6D:
+          - follow_left_rotation
+          - robot_left_pose_related_rotation
+          follow_left_ee_rotation_6D_relative:
+          - follow_left_rotation
+          - robot_left_pose_related_rotation
+          follow_left_gripper:
+          - follow_left_gripper
+          follow_right_ee_cartesian_pos:
+          - follow_right_position
+          - robot_right_pose_related_position
+          follow_right_ee_cartesian_pos_relative:
+          - follow_right_position
+          - robot_right_pose_related_position
+          follow_right_ee_rotation_6D:
+          - follow_right_rotation
+          - robot_right_pose_related_rotation
+          follow_right_ee_rotation_6D_relative:
+          - follow_right_rotation
+          - robot_right_pose_related_rotation
+          follow_right_gripper:
+          - follow_right_gripper
+        rotation_repr: rotation_6d
+        rotation_source_repr: auto
+        rotation_keys:
+        - follow_left_ee_rotation_6D
+        - follow_left_ee_rotation_6D_relative
+        - follow_right_ee_rotation_6D
+        - follow_right_ee_rotation_6D_relative
+        chunk_relative_targets:
+          chunk_size: 32
+          frame: world
+          normalization: q01_q99
+          rotation_normalization: identity_centered_scalar
+          translation_step_scale:
+            type: none
+          translation_companding:
+            type: none
+          max_delta_m: 1.0
+          action_jump:
+            max_position_step_m: 0.1
+            max_rotation_step_deg: 45.0
+          action_stats_path: ${LINEAR_RESOURCE_ROOT}/action_master.json
+          proprio_stats_path: ${RESOURCE_ROOT}/stats/action_master.json
+          stats_fallback_path: ${LINEAR_RESOURCE_ROOT}/action_follower.json
+          max_abs_normalized: 20.0
+          sidecar_position_limit: 3.0
+          missing_dof: mask
+          proprio_drop_domains: ${PROPRIO_DROP_DOMAINS}
+    epilogue:
+      type: vga_mot
+      params:
+        num_history_frames: 64
+        history_stride: 2
+        prepend_episode_first_frame: false
+        video_rope_stride: 8
+        keep_unnorm: true
+  sources_include: ${SOURCE_FILES}
+  streaming:
+    sources_include: ${SOURCE_FILES}
+    train_test_split: 0.99
+    cam_mapping:
+      faceImg: face_view
+      leftImg: left_wrist_view
+      rightImg: right_wrist_view
+    steps_per_epoch: 1000
+    buffer:
+      backend: juicefs
+      size_bytes: 1.0e13
+      est_ep_bytes: 1.0e8
+      evict_on_drop: false
+    scheduler:
+      port: auto
+      oversize_min_bytes: 1.0e9
+      probe_workers: 8
+      probe_timeout_s: 300
+      max_inflight: 16
+      ingest_interval_s: 0.2
+      lease_ttl_s: 3600
+      snapshot_dir: ${SAVE_PATH}/dataset_state
+      snapshot_interval_s: 240
+      snapshot_mismatch: fresh
+    client:
+      prefetch_anchors: 8

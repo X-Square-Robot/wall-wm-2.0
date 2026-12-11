@@ -1,0 +1,5 @@
+config_version: 1
+model_type: vap
+mode: ar
+engine: exact
+steps: 8

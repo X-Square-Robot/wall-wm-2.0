@@ -1,0 +1,8 @@
+config_version: 1
+model_type: uni
+execution_profile: v03_h5_650k
+mode: ti2va
+steps: 10
+seed: 42
+engine: auto
+tiled: false

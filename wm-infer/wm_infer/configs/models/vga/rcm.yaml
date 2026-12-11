@@ -1,0 +1,10 @@
+config_version: 1
+model_type: vga
+mode: rcm
+video_steps: 6
+steps: 20
+ema_step: 3000
+kv_source: student
+kv_reads: [3, 3, 4, 3, 3, 4]
+execution_steps: 24
+chunks_per_plan: 3

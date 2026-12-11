@@ -1,0 +1,33 @@
+{
+  "description": "Paths excluded from the public source and wheel export. Production data, internal configurations and data manifests are maintained by the deployment and are not listed here.",
+  "excluded_prefixes": [
+    ".claude",
+    "AGENTS.md",
+    "wall_x/jax_openpi",
+    "wall_x/rl/base_policy/jax_pi0.py",
+    "wall_x/rl/base_policy/jax_obs.py",
+    "wall_x/model/fp8_core",
+    "third_party/harrix/python/harrix/model_executors/pi05/engines/jax.py"
+  ],
+  "included_paths": [
+    "wall_x/model/fp8_core/fp8_switch.py"
+  ],
+  "wheel_package_excludes": [
+    "wall_x.jax_openpi",
+    "wall_x.jax_openpi.*",
+    "wall_x.model.fp8_core",
+    "wall_x.model.fp8_core.*"
+  ],
+  "wheel_package_includes": [
+    "wall_x.model.fp8_core"
+  ],
+  "wheel_excluded_package_data": {
+    "wall_x.rl.base_policy": [
+      "jax_pi0.py",
+      "jax_obs.py"
+    ],
+    "harrix.model_executors.pi05.engines": [
+      "jax.py"
+    ]
+  }
+}

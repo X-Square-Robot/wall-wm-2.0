@@ -1,0 +1,8 @@
+# Optional public packages only; not needed by the three default training recipes.
+# Install into the base requirements environment. Availability is not kernel validation.
+# VGA FA4 and the associated wm-infer optional recipe:
+flash-attn-4[cu13]==4.0.0b38
+nvidia-cutlass-dsl[cu13]==4.8.1
+apache-tvm-ffi==0.1.15.post2
+torch-c-dlpack-ext==0.1.5
+quack-kernels==0.6.5
