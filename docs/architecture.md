@@ -72,6 +72,3 @@ VAP/VGA 的兼容性环境变量读取点保留在模型内部，Adapter 启动�
 `model.optimizations` 做严格、一次性绑定。uni 使用 typed
 `uniOptimizationConfig`。未知模型开关直接失败。
 
-公共 infra（mesh、reduce dtype、prefetch、profiler）与模型专有优化分离。生产组合必须
-沿用“数值/梯度等价 → 单变量吞吐消融 → 组合复测”的流程，不能把历史最佳开关默认
-套给所有模型。

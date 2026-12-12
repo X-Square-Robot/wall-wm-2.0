@@ -13,7 +13,6 @@ source scripts/env.sh
 
 资源包使用 `pretrained/resources/<bundle>/manifest.json` 记录必需文件、来源分片和 inventory 的 SHA256。`tools/prepare_training.py` 只解析路径和校验资源，不生成替代统计、不扫描或改写原始数据。缺失资源或哈希不匹配会失败，不会回退到私有路径。
 
-生产数据、内部配置和数据清单不随公开源码发布。公开资源包需要由使用者提供并确认授权；本仓不提供 VGA 生产数据的一键公开复现。uni 的 tiny 示例可用于不依赖这些资源的训练链路 smoke。
 
 ## 外部统计、量程与映射
 

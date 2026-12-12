@@ -93,6 +93,3 @@ production data.
 - VGA: model runtime and distributed-training optimization.
 
 Per-file provenance is recorded in `docs/source-provenance.json`.
-
-本记录不替代各第三方项目自己的许可证和 NOTICE。除本仓库声明为公司自有的随仓组件外，
-公开资产、依赖和权重/数据在再分发前仍需确认各自授权。

@@ -55,13 +55,7 @@ UNI_OUTPUT=/tmp/uni-optimized \
 - `tests/uni/`：模型注册、数据游标、forward/backward、worker pickle 和旧格式
   容器读取回归（容器格式标签不参与加载校验）；旧格式测试使用临时合成 checkpoint。
 
-本目录只包含当前验证入口，不包含性能或验收记录；其他记录不能作为当前 uni
-revision 的新验证结果。
 
 当前 uni 的基线防护变量为 `UNI_SDPA_BACKEND`；显式设为 `default` 时沿用默认
 attention 路径。
 
-
-
-Tiny smoke 不代表 5B 模型的真实吞吐、显存或训练质量。生产接续仍需保持相同 recipe、
-world size、manifest 和完整 optimizer/RNG/dataset state。

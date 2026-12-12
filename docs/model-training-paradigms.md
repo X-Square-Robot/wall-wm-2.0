@@ -2,9 +2,9 @@
 
 后续三个训练范式严格定义为：
 
-1. **VAP**：`model_type=vap`，Qwen 条件下的 Text/Memory/I/A/V 统一 joint-attention IVAVA；
-2. **VGA**：`model_type=wan`，Wan2.2-TI2V-5B + MoT Action Tower + rolling history；
-3. **uni**：`model_type=uni`，固定 H32、任务路由式 Video/Action 双专家 Flow。
+1. **VAP**：`model_type=vap`，Causal Interleaved Video–Action Modeling；
+2. **VGA**：`model_type=wan`，Video-Guided Action Prediction；
+3. **uni**：`model_type=uni`，Joint Video–Action Prediction。
 
 凡涉及 legacy VAP 的 **T5、1536 动作宽度、旧 text cross-attention、旧 VAP checkpoint 和 legacy prefix-KV decode**，都不混入 VAP 的讨论。
 
