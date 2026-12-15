@@ -18,7 +18,7 @@ In Python, read the current image and history from the `.npz` input file generat
 import numpy as np
 from wm_infer import create_pipeline
 
-with create_pipeline("uni", weights="checkpoints/uni/model.safetensors") as pipeline:
+with create_pipeline("uni", weights="checkpoints/uni") as pipeline:
     with np.load("uni-observations/window-0.npz", allow_pickle=False) as obs:
         result = pipeline.predict({"image": obs["image"], "history": obs, "instruction": "Place the cup on the tray"})
 ```

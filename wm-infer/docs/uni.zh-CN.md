@@ -37,7 +37,7 @@ python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_
 
 ## 准备权重和配套文件
 
-将权重放到 `checkpoints/uni/model.safetensors`。
+将 `model.safetensors` 和 `config.yml` 一起放到 `checkpoints/uni/`。将目录传给 `--weights`，程序会自动读取这两个文件。如果只有原来的权重文件，直接传入文件路径即可使用内置模型配置。
 
 用下面的命令准备 Wan 视频编解码器 `assets/wan/Wan2.2_VAE.pth`、文本编码器 `assets/wan/models_t5_umt5-xxl-enc-bf16.pth` 和 `assets/wan/google/umt5-xxl/` 下的分词器。已为 VGA 下载同一套文件时，可以直接共用。 [Wan 文件列表](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
 
@@ -62,7 +62,7 @@ PY
 
 ```bash
 python examples/generate_observations.py uni uni-observations
-wm-infer run --config uni --weights checkpoints/uni/model.safetensors \
+wm-infer run --config uni --weights checkpoints/uni \
   --instruction 'Place the cup on the tray' \
   --input uni-observations/window-0.npz \
   --output uni-output

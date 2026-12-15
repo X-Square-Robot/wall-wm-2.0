@@ -43,7 +43,7 @@ python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
 python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False))"
 ```
 
-将权重放到 `checkpoints/uni/model.safetensors`，将 Wan 视频编解码器、文本编码器和分词器放到 `assets/wan/`。 [下载 Wan 配套文件](#下载-wan-配套文件)
+将 `model.safetensors` 和 `config.yml` 一起放到 `checkpoints/uni/`。将 Wan 视频编解码器、文本编码器和分词器放到 `assets/wan/`。 [下载 Wan 配套文件](#下载-wan-配套文件)
 
 ### 给一份观测，同时预测动作和视频
 
@@ -51,7 +51,7 @@ python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_
 
 ```bash
 python examples/generate_observations.py uni uni-observations
-wm-infer run --config uni --weights checkpoints/uni/model.safetensors \
+wm-infer run --config uni --weights checkpoints/uni \
   --instruction 'Place the cup on the tray' \
   --input uni-observations/window-0.npz \
   --output uni-output

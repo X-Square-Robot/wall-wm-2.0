@@ -37,7 +37,7 @@ python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_
 
 ## Prepare the weights and assets
 
-Place the weights at `checkpoints/uni/model.safetensors`.
+Put `model.safetensors` and `config.yml` together in `checkpoints/uni/`. Pass the directory to `--weights` to load both files. If you only have the original weight file, pass its path to use the built-in model configuration.
 
 Run the command below to get the Wan video autoencoder at `assets/wan/Wan2.2_VAE.pth`, the text encoder at `assets/wan/models_t5_umt5-xxl-enc-bf16.pth` and the tokenizer in `assets/wan/google/umt5-xxl/`. You can share these files with VGA. [Wan files](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
 
@@ -62,7 +62,7 @@ The script writes the combined three-camera image and the history markers for th
 
 ```bash
 python examples/generate_observations.py uni uni-observations
-wm-infer run --config uni --weights checkpoints/uni/model.safetensors \
+wm-infer run --config uni --weights checkpoints/uni \
   --instruction 'Place the cup on the tray' \
   --input uni-observations/window-0.npz \
   --output uni-output

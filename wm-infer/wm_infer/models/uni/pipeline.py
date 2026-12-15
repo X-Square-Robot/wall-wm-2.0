@@ -63,11 +63,15 @@ class Pipeline(AbstractContextManager):
         self.config = config
         self.v03_h5_650k = config.execution_profile == "v03_h5_650k"
         path = Path(config.weights)
-        bundled = path / "config.json"
-        if bundled.is_file():
+        if path.is_dir():
             if config.model_config:
-                raise ValueError("Exported weights include frozen config; use asset_dir to relocate Wan assets")
-            self.model_config_path = bundled
+                raise ValueError("Uni checkpoint directories include their own config. Omit model_config.")
+            if (path / "config.json").is_file() or (path / "COMPLETE").is_file():
+                # Pass the export directory to load_weights so it verifies the checksums.
+                self.model_config_path = path / "config.json"
+            else:
+                self.model_config_path = path / "config.yml"
+                path = path / "model.safetensors"
         elif config.model_config:
             self.model_config_path = Path(config.model_config)
         elif self.v03_h5_650k:

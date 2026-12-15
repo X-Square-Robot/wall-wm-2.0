@@ -43,7 +43,7 @@ The released Uni weights require a CUDA GPU that can run BF16 operations in hard
 python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False))"
 ```
 
-Place the weights at `checkpoints/uni/model.safetensors` and the Wan video encoder and decoder, text encoder and tokenizer in `assets/wan/`. [Download the Wan files](#wan-assets)
+Put `model.safetensors` and `config.yml` together in `checkpoints/uni/`. Place the Wan video autoencoder, text encoder and tokenizer in `assets/wan/`. [Download the Wan files](#wan-assets)
 
 ### Predict actions and video from one observation
 
@@ -51,7 +51,7 @@ The script generates an example image with the three camera views joined togethe
 
 ```bash
 python examples/generate_observations.py uni uni-observations
-wm-infer run --config uni --weights checkpoints/uni/model.safetensors \
+wm-infer run --config uni --weights checkpoints/uni \
   --instruction 'Place the cup on the tray' \
   --input uni-observations/window-0.npz \
   --output uni-output
