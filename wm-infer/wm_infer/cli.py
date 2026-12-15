@@ -10,7 +10,7 @@ from .config import OPTIMIZATION_FIELDS, PATH_FIELDS, read_config, relative_path
 
 
 def _recipe_args(parser):
-    parser.add_argument("--config", required=True, help="uni, model/recipe (e.g. vap/ar), or a YAML path")
+    parser.add_argument("--config", required=True, help="a built-in name (e.g. uni, vap/ar, vga) or a YAML path")
     for name in ("weights", "asset-dir", "model-config", "device", "mode", "engine", "qwen-dir",
                  "stats-file", "normalizer-key", "ema-dir", "kv-source", "dataset-type"):
         parser.add_argument("--" + name, default=argparse.SUPPRESS)
@@ -18,7 +18,7 @@ def _recipe_args(parser):
         parser.add_argument("--" + name, type=int, default=argparse.SUPPRESS)
     parser.add_argument("--kv-reads", nargs=6, type=int, default=argparse.SUPPRESS)
     parser.add_argument("--cpu-offload", action=argparse.BooleanOptionalAction, default=argparse.SUPPRESS,
-                        help="keep the VGA teacher's text encoder and saved video plan in CPU memory")
+                        help="keep the VGA text encoder and saved video plan in CPU memory")
     parser.add_argument("--ordered-kernels", action=argparse.BooleanOptionalAction,
                         default=argparse.SUPPRESS, help=argparse.SUPPRESS)
     parser.add_argument("--tiled", type=int, choices=(0, 1), default=argparse.SUPPRESS)

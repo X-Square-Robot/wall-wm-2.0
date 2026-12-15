@@ -29,13 +29,13 @@ python -m pip install './wm_infer-0.1.0-py3-none-any.whl[vga]'
 
 ## 准备权重和配套文件
 
-从 Hugging Face 下载 [VGA 模型文件](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher)。命令会把权重、配置以及位姿和动作的统计文件放到 `checkpoints/vga/teacher/`。
+从 Hugging Face 下载 [VGA 模型文件](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga)。命令会把权重、配置以及位姿和动作的统计文件放到 `checkpoints/vga/`。
 
 ```bash
-hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir checkpoints
+hf download x-square-robot/wall-wm-2.0 --include 'vga/*' --exclude 'vga/*/*' --local-dir checkpoints
 ```
 
-保留下载后的目录结构。`mot_chunk_relative_stats_manifest.json` 中的 `resolved_stats_file` 指向配套的统计文件，相对路径以权重目录为基准。
+已有这些文件时，无需重新下载。将 `--weights` 指向包含 `model.safetensors` 和 `config.yml` 的目录，两份统计文件也放在这里。`mot_chunk_relative_stats_manifest.json` 中的 `resolved_stats_file` 指向配套的统计文件，相对路径以权重目录为基准。
 
 用下面的命令准备 Wan 视频编解码器 `assets/wan/Wan2.2_VAE.pth`、文本编码器 `assets/wan/models_t5_umt5-xxl-enc-bf16.pth` 和 `assets/wan/google/umt5-xxl/` 下的分词器。已为 Uni 下载同一套文件时，可以直接共用。 [Wan 文件列表](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
 
@@ -54,15 +54,15 @@ PY
 
 配套文件放在其他目录时，运行推理时用 `--asset-dir` 指定该目录。
 
-## 运行 VGA 发布版权重
+## 运行 VGA
 
-下面的命令使用 `vga/teacher`。先生成四份连续观测，供首次预测、沿用计划和重新规划的示例使用。示例输入生成一次即可，每次预测使用新的输出目录。
+先生成四份连续观测，供首次预测、沿用计划和重新规划的示例使用。示例输入生成一次即可，每次预测使用新的输出目录。
 
 ```bash
 python examples/generate_observations.py vga vga-observations --windows 4
 ```
 
-VGA 先预测接下来的相机画面，把这份预测作为视频计划来指导动作预测。发布版配置用 20 次去噪计算生成新计划。每轮动作预测用 20 次去噪计算，返回 32 步动作。每条命令从新会话开始，按顺序读取 `--input` 指定的文件。默认一份视频计划用于三轮动作预测，生成计划的那轮也计入其中。
+VGA 先预测接下来的相机画面，把这份预测作为视频计划来指导动作预测。默认情况下，生成视频计划和预测动作各去噪 20 步，每轮返回 32 步动作。每条命令从新会话开始，按顺序读取 `--input` 指定的文件。默认一份视频计划用于三轮动作预测，生成计划的那轮也计入其中。
 
 ![VGA 用一份视频计划指导三轮动作预测，然后根据新观测重新规划](figures/vga-planning.png)
 
@@ -73,7 +73,7 @@ VGA 先预测接下来的相机画面，把这份预测作为视频计划来指�
 使用 32 GB 显卡时，可在下面的推理命令末尾加上 `--cpu-offload`，或在 Python 中给 `create_pipeline` 传入 `cpu_offload=True`。VGA 会把文本编码器和视频计划缓存放在系统内存中，按需传到显卡。除程序本身的内存外，本例的编码器约需 11 GiB，每份正在使用的视频计划约需 14 GiB。传输数据可能增加预测耗时。
 
 ```bash
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --output vga-output
@@ -84,7 +84,7 @@ wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
 ### 沿用视频计划
 
 ```bash
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --input vga-observations/window-1.npz \
@@ -97,7 +97,7 @@ wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
 ### 根据新观测重新规划
 
 ```bash
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --input vga-observations/window-1.npz \
@@ -133,7 +133,7 @@ cat vga-sequence/window-*/run.json
 
 ### 位姿和动作的数值换算
 
-权重附带的统计文件提供实测位姿和预测动作的数值换算参数。发布版权重会自动选择默认组。其他权重可以在清单中用 `default_dataset_type` 指定默认组。只有一组时会自动使用它。要切换到另一组，或程序无法自动选择时，从清单的 `dataset_types` 中选择名称，用命令行 `--dataset-type` 或 Python 参数 `dataset_type` 传入。这会同时选择位姿和动作的换算参数。如果权重附带夹爪标定，统计文件的 `_provenance.gripper_ratio_by_domain` 记录夹爪闭合和张开时的读数。
+权重附带的统计文件提供实测位姿和预测动作的数值换算参数。使用上述权重时，VGA 会自动选择默认组。其他权重可以在清单中用 `default_dataset_type` 指定默认组。只有一组时会自动使用它。要切换到另一组，或程序无法自动选择时，从清单的 `dataset_types` 中选择名称，用命令行 `--dataset-type` 或 Python 参数 `dataset_type` 传入。这会同时选择位姿和动作的换算参数。如果权重附带夹爪标定，统计文件的 `_provenance.gripper_ratio_by_domain` 记录夹爪闭合和张开时的读数。
 
 ## 在 Python 中连续预测
 
@@ -144,7 +144,7 @@ import numpy as np
 
 from wm_infer import create_pipeline
 
-with create_pipeline("vga/teacher", weights="checkpoints/vga/teacher") as pipeline:
+with create_pipeline("vga", weights="checkpoints/vga") as pipeline:
     session = pipeline.new_session(seed=42)
     for index in range(2):
         with np.load(f"vga-observations/window-{index}.npz", allow_pickle=False) as observation:

@@ -87,7 +87,7 @@ Wan 视频 DiT 与 Action Tower 同步去噪，以 rolling history、视频计�
 | 历史机制 | 可选 prefix Memory / I | 5 帧 history · interval 32 · 独立 KV cache | 17 帧 latent rolling history · stride 2 |
 | 多相机方式 | 多视角 token + 显式 `view_ids` | 模型就绪的 NPZ 视频输入 | 三相机拼成单个 384 × 320 mosaic |
 | 默认优化器 | DMuon + AdamW | AdamW | AdamW |
-| 推理 recipe | `vap/single_frame`、`vap/ar` | `uni`（TI2VA，10 步） | `vga/teacher` |
+| 推理 recipe | `vap/single_frame`、`vap/ar` | `uni`（TI2VA，10 步） | `vga` |
 | 更适合研究 | 模态与阶段的统一可见性、联合预训练 | 多任务路由、条件生成、H32 机器人任务 | 长时程规划、滚动记忆、世界模型辅助控制 |
 
 > **选择提示**：想研究“所有模态如何在一个序列里相互读取”，选 **VAP**；想研究“不同任务如何显式路由信息与损失”，选 **UNI**；想研究“视频未来、长期历史与动作计划如何共同控制机器人”，选 **VGA**。
@@ -267,7 +267,7 @@ Action Tower 从 DiT 初始化并进行动作宽度投影缩放。视频分支�
 
 ![VGA 动作规划与逐步 KV 重放](assets/readme/13-VGA-动作规划与KV重放.png)
 
-`vga/teacher` 的视频和动作各去噪 20 步。每次返回 32 步动作，默认调用方执行前 24 步（`execution_steps=24`），连续三次预测共用一个视频计划（`chunks_per_plan=3`）。每个动作去噪步读取对应视频步的 content K/V。
+VGA 的视频和动作各去噪 20 步。每次返回 32 步动作，默认调用方执行前 24 步（`execution_steps=24`），连续三次预测共用一个视频计划（`chunks_per_plan=3`）。每个动作去噪步读取对应视频步的 content K/V。
 
 ## 🚀 快速开始
 
@@ -409,7 +409,7 @@ WALL-WM-2.0 的训练融合不是把三种模型硬塞进同一个 `forward`，�
 | --- | --- | --- |
 | Uni | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni) | [Uni 推理指南](wm-infer/docs/uni.zh-CN.md) |
 | VAP | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap) | [VAP 推理指南](wm-infer/docs/vap.zh-CN.md) |
-| VGA | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher) | [VGA 推理指南](wm-infer/docs/vga.zh-CN.md) |
+| VGA | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga) | [VGA 推理指南](wm-infer/docs/vga.zh-CN.md) |
 
 在仓库根目录创建推理环境并查看 Uni 配方。
 
@@ -440,7 +440,7 @@ WALL-WM-2.0/
 │   │   └── metrics/                   # 模块耗时、FLOPs、MFU
 │   └── model/
 │       ├── vap/                       # joint-v2 模型、mask、4D RoPE、训练与采样
-│       ├── uni/                       # 双专家 runtime、task roles、H5 history
+│       ├── uni/                       # 双专家 runtime、task roles、五帧历史观测
 │       └── vga/mot/                   # MoT forward / loss / policy / rolling history
 ├── wm-infer/
 │   ├── wm_infer/models/uni/           # uni 推理 pipeline 与多 route 采样
@@ -505,7 +505,7 @@ WALL-WM-2.0/
 | [uni 验证入口](docs/uni-validation.md) | Tiny 数据、FSDP 恢复与统一入口验证命令 |
 | [推理包说明](wm-infer/README.zh-CN.md) | Python API、命令行与推理配置 |
 | [快速启动](wm-infer/docs/quickstart.zh-CN.md) | 各模型的本地安装与首次预测 |
-| [Uni 推理](wm-infer/docs/uni.zh-CN.md) | 七种任务、H5 历史观测与输出文件 |
+| [Uni 推理](wm-infer/docs/uni.zh-CN.md) | 七种任务、五帧历史观测与输出文件 |
 | [VAP 推理](wm-infer/docs/vap.zh-CN.md) | 动作格式与连续预测所需的历史观测 |
 | [VGA 推理](wm-infer/docs/vga.zh-CN.md) | 视频计划、连续预测与归一化统计 |
 | [模块性能](docs/module-performance.md) | 模块级计时、FLOPs 与 MFU |

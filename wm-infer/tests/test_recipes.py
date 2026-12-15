@@ -12,7 +12,7 @@ from wm_infer.models.vga.checkpoint import verify_ema_recipe
 def test_recipes_validate_without_model_imports():
     code = """import sys
 from wm_infer.config import read_config
-for name in ("uni/v03_h5_650k", "vap/single_frame", "vap/ar", "vga/teacher", "vga/rcm"):
+for name in ("uni", "vap/single_frame", "vap/ar", "vga", "vga/rcm"):
     assert read_config(name).model_type == name.split("/")[0]
 assert "torch" not in sys.modules
 assert not any(x.startswith("wm_infer.models.") for x in sys.modules)
@@ -21,8 +21,8 @@ assert not any(x.startswith("wm_infer.models.") for x in sys.modules)
 
 
 @pytest.mark.parametrize(("old", "new"), [
-    ("mllm/v03_h5_650k", "uni/v03_h5_650k"), ("native_flow/v03_h5_650k", "uni/v03_h5_650k"),
-    ("vapv2/ar", "vap/ar"), ("wan/teacher", "vga/teacher"),
+    ("mllm/inference", "uni"), ("native_flow/inference", "uni"), ("vapv2/ar", "vap/ar"),
+    ("wan/teacher", "vga"), ("vga/teacher", "vga"),
 ])
 def test_old_recipe_names_select_the_same_model(old, new):
     assert read_config(old) == read_config(new)
@@ -90,7 +90,7 @@ def test_nested_optimizations_match_legacy_fields():
     )
 
 
-@pytest.mark.parametrize(("recipe", "key"), [("vap/ar", "typo"), ("uni/v03_h5_650k", "use_kv_cache"),
+@pytest.mark.parametrize(("recipe", "key"), [("vap/ar", "typo"), ("uni", "use_kv_cache"),
                                           ("vga/teacher", "tiled"), ("vap/ar", "cpu_offload")])
 def test_optimization_keys_are_model_specific(recipe, key):
     with pytest.raises(ValueError, match=rf"config\.model\.optimizations\.{key}: unknown field"):

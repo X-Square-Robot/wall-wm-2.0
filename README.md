@@ -87,7 +87,7 @@ The Wan video DiT and Action Tower denoise synchronously, using rolling history,
 | History mechanism | Optional prefix Memory / I | 5 history frames · interval 32 · independent KV cache | 17 latent rolling-history frames · stride 2 |
 | Multi-camera handling | Multi-view tokens + explicit `view_ids` | Model-ready NPZ video input | Three cameras combined into one 384 × 320 mosaic |
 | Default optimizer | DMuon + AdamW | AdamW | AdamW |
-| Inference recipes | `vap/single_frame`, `vap/ar` | `uni` (TI2VA, 10 steps) | `vga/teacher` |
+| Inference recipes | `vap/single_frame`, `vap/ar` | `uni` (TI2VA, 10 steps) | `vga` |
 | Particularly suited for | Unified visibility across modalities and stages, joint pretraining | Multi-task routing, conditional generation, H32 robot tasks | Long-horizon planning, rolling memory, world-model-assisted control |
 
 > **Selection guide**: choose **VAP** to study how all modalities read one another in a single sequence, **uni** to study how tasks explicitly route information and losses, and **VGA** to study how predicted video futures, long-term history, and action plans jointly control a robot.
@@ -268,7 +268,7 @@ With `history_clip=true`, the history segment corresponds to the previous window
 
 ![VGA action planning and step-by-step KV replay](assets/readme/13-VGA-动作规划与KV重放.png)
 
-The `vga/teacher` recipe uses 20 video and 20 action denoising steps. Each prediction returns 32 action steps. The recipe assumes the caller executes the first 24 steps (`execution_steps=24`) and shares one video plan across three predictions (`chunks_per_plan=3`). Each action denoising step reads content K/V from the corresponding video step.
+VGA uses 20 video and 20 action denoising steps. Each prediction returns 32 action steps. By default, VGA assumes the caller executes the first 24 steps (`execution_steps=24`) and shares one video plan across three predictions (`chunks_per_plan=3`). Each action denoising step reads content K/V from the corresponding video step.
 
 ## 🚀 Quick Start
 
@@ -410,7 +410,7 @@ These are not five independent trainers, but one explicit dependency chain: **L0
 | --- | --- | --- |
 | Uni | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni) | [Uni guide](wm-infer/docs/uni.md) |
 | VAP | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap) | [VAP guide](wm-infer/docs/vap.md) |
-| VGA | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher) | [VGA guide](wm-infer/docs/vga.md) |
+| VGA | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga) | [VGA guide](wm-infer/docs/vga.md) |
 
 From the repository root, create an inference environment and inspect the Uni recipe.
 
@@ -441,7 +441,7 @@ WALL-WM-2.0/
 │   │   └── metrics/                   # Module timing, FLOPs, MFU
 │   └── model/
 │       ├── vap/                       # joint-v2 model, masks, 4D RoPE, training and sampling
-│       ├── uni/                       # Dual-expert runtime, task roles, H5 history
+│       ├── uni/                       # Dual-expert runtime, task roles, five-frame history
 │       └── vga/mot/                   # MoT forward / loss / policy / rolling history
 ├── wm-infer/
 │   ├── wm_infer/models/uni/           # uni inference pipeline and multi-route sampling
@@ -505,7 +505,7 @@ Tests cover model registration, masks / RoPE, history, losses, checkpoints, infe
 | [Public Dependencies](docs/dependencies.md) | Pinned installation, kernels, public scope, and portability |
 | [uni Validation Entry](docs/uni-validation.md) | Tiny data, FSDP resume, and unified-entry validation commands |
 | [Quickstart](wm-infer/docs/quickstart.md) | Local installation and first prediction for each model |
-| [Uni Inference](wm-infer/docs/uni.md) | Seven tasks, H5 history, and output files |
+| [Uni Inference](wm-infer/docs/uni.md) | Seven tasks, five-frame history, and output files |
 | [VAP Inference](wm-infer/docs/vap.md) | Action format and history for successive predictions |
 | [VGA Inference](wm-infer/docs/vga.md) | Video planning, successive predictions, and normalization |
 | [Module Performance](docs/module-performance.md) | Per-module timing, FLOPs, and MFU |

@@ -110,10 +110,10 @@ wm-infer run --config vap/ar --weights checkpoints/vap \
 
 ## VGA
 
-从 Hugging Face 下载 [VGA 模型文件](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher)。命令会把权重、配置以及位姿和动作的统计文件放到 `checkpoints/vga/teacher/`。
+从 Hugging Face 下载 [VGA 模型文件](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga)。命令会把权重、配置以及位姿和动作的统计文件放到 `checkpoints/vga/`。
 
 ```bash
-hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir checkpoints
+hf download x-square-robot/wall-wm-2.0 --include 'vga/*' --exclude 'vga/*/*' --local-dir checkpoints
 ```
 
 接着将 [Wan 配套文件](#下载-wan-配套文件)下载到 `assets/wan/`。如果已为 Uni 下载过，可直接共用。
@@ -124,7 +124,7 @@ hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir che
 
 ```bash
 python examples/generate_observations.py vga vga-observations --windows 4
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --output vga-output
@@ -137,7 +137,7 @@ wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
 这条命令在同一个会话中依次读取四份文件。每轮预测都会返回 32 步动作，示例文件按执行前 24 步后发起下一轮的方式准备。后续文件包含这 24 步期间采集的画面和第 24 步结束时的双臂位姿。
 
 ```bash
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --input vga-observations/window-1.npz \

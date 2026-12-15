@@ -29,13 +29,13 @@ python -m pip install './wm_infer-0.1.0-py3-none-any.whl[vga]'
 
 ## Prepare the weights and assets
 
-Download the [VGA checkpoint](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher) from Hugging Face. The command saves the weights, configuration and statistics for poses and actions in `checkpoints/vga/teacher/`.
+Download the [VGA checkpoint](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga) from Hugging Face. The command saves the weights, configuration and statistics for poses and actions in `checkpoints/vga/`.
 
 ```bash
-hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir checkpoints
+hf download x-square-robot/wall-wm-2.0 --include 'vga/*' --exclude 'vga/*/*' --local-dir checkpoints
 ```
 
-Keep the downloaded files together. The `resolved_stats_file` entry in `mot_chunk_relative_stats_manifest.json` points to the statistics file relative to the weight directory.
+If you already have these files, point `--weights` to the directory containing `model.safetensors` and `config.yml`. Keep the two statistics files there too. The `resolved_stats_file` entry in `mot_chunk_relative_stats_manifest.json` points to the statistics file relative to that directory.
 
 Run the command below to get the Wan video autoencoder at `assets/wan/Wan2.2_VAE.pth`, the text encoder at `assets/wan/models_t5_umt5-xxl-enc-bf16.pth` and the tokenizer in `assets/wan/google/umt5-xxl/`. You can share these files with Uni. [Wan files](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
 
@@ -54,15 +54,15 @@ PY
 
 If the Wan files are in a different directory, pass that directory to `--asset-dir` when running inference.
 
-## Run the released VGA weights
+## Run VGA
 
-The commands below use `vga/teacher`. Generate four successive observations to try the first prediction, reuse the video plan and replan. Generate the inputs once and use a fresh output directory for each run.
+Generate four successive observations to try the first prediction, reuse the video plan and replan. Generate the inputs once and use a fresh output directory for each run.
 
 ```bash
 python examples/generate_observations.py vga vga-observations --windows 4
 ```
 
-VGA predicts upcoming camera images and uses that prediction as a video plan to guide action prediction. The released configuration uses 20 denoising iterations to build a plan and 20 to predict each set of actions. Each action prediction returns 32 steps. Each command starts a fresh session and reads its `--input` files in order. By default, one video plan guides three action predictions, including the call that built it.
+VGA predicts upcoming camera images and uses that prediction as a video plan to guide action prediction. VGA uses 20 denoising steps to build a plan and 20 to predict each set of actions. Each action prediction returns 32 steps. Each command starts a fresh session and reads its `--input` files in order. By default, one video plan guides three action predictions, including the call that built it.
 
 ![VGA uses one video plan for three action predictions, then makes a new plan from later observations](figures/vga-planning.png)
 
@@ -73,7 +73,7 @@ The example simulates executing the first 24 action steps before each next predi
 On a 32 GB GPU, add `--cpu-offload` to the inference commands below, or pass `cpu_offload=True` to `create_pipeline` in Python. VGA keeps the text encoder and video plan cache in system RAM and transfers each part to the GPU as needed. For this example, allow about 11 GiB of RAM for the encoder and 14 GiB per active plan, in addition to normal process memory. Transfers can increase prediction time.
 
 ```bash
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --output vga-output
@@ -84,7 +84,7 @@ The first 32 action steps are in `vga-output/action.npy`.
 ### Reuse the video plan
 
 ```bash
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --input vga-observations/window-1.npz \
@@ -97,7 +97,7 @@ The second and third predictions follow the first plan, each producing a new set
 ### Build a new plan from a later observation
 
 ```bash
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --input vga-observations/window-1.npz \
@@ -133,7 +133,7 @@ To read the predicted targets for both arms, open `action.npy` or use `result["a
 
 ### Scaling values for poses and actions
 
-The statistics supplied with the weights provide scaling values for measured poses and predicted actions. The released weights select the default automatically. Other manifests can set `default_dataset_type`, and a single group is selected automatically. To choose a different group or to use weights with several groups and no default, pass a name listed in `dataset_types` with `--dataset-type` or the Python option `dataset_type`. This selects the pose and action scaling values together. When gripper calibration is provided, `_provenance.gripper_ratio_by_domain` in the statistics file lists the closed and open gripper readings.
+The statistics supplied with the weights provide scaling values for measured poses and predicted actions. VGA selects the default group automatically for the weights above. Other manifests can set `default_dataset_type`, and a single group is selected automatically. To choose a different group or to use weights with several groups and no default, pass a name listed in `dataset_types` with `--dataset-type` or the Python option `dataset_type`. This selects the pose and action scaling values together. When gripper calibration is provided, `_provenance.gripper_ratio_by_domain` in the statistics file lists the closed and open gripper readings.
 
 ## Successive predictions in Python
 
@@ -144,7 +144,7 @@ import numpy as np
 
 from wm_infer import create_pipeline
 
-with create_pipeline("vga/teacher", weights="checkpoints/vga/teacher") as pipeline:
+with create_pipeline("vga", weights="checkpoints/vga") as pipeline:
     session = pipeline.new_session(seed=42)
     for index in range(2):
         with np.load(f"vga-observations/window-{index}.npz", allow_pickle=False) as observation:

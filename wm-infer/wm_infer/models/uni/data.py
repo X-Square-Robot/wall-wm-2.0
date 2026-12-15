@@ -97,7 +97,7 @@ def history_arrays(archive, history, image_size, *, normalized=False):
         if normalized:
             # The frozen encoder indexes its integer RoPE table for sparse H5.
             temporal_ids = temporal_ids.astype(np.int64, copy=False)
-        # V03 repeats the first observation in masked slots, which the model crops.
+        # Normalized inputs can repeat the first observation in masked slots.
         if not normalized and np.any(frames[~valid] != 0):
             raise ValueError('invalid sparse history frames must be zero')
     elif sampling == 'anchor_recent':

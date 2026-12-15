@@ -37,12 +37,12 @@ class UniConfig(ModelConfig):
             raise ValueError(f"engine: unknown Uni engine {self.engine!r}")
         if self.ordered_kernels and self.engine not in ("auto", "graph_fused"):
             raise ValueError("ordered_kernels: requires auto or graph_fused")
-        if self.execution_profile not in ("default", "v03_h5_650k"):
+        if self.execution_profile not in ("default", "uni"):
             raise ValueError(f"unknown Uni execution_profile: {self.execution_profile!r}")
-        if self.execution_profile == "v03_h5_650k" and (
+        if self.execution_profile == "uni" and (
             self.mode != "ti2va" or self.steps != 10 or self.seed != 42 or self.tiled
         ):
-            raise ValueError("v03_h5_650k requires TI2VA, 10 steps, seed 42 and untiled inference")
+            raise ValueError("The Uni preset requires TI2VA, 10 steps, seed 42 and untiled inference")
 
 
 @dataclass(frozen=True)
@@ -104,6 +104,7 @@ class VGAConfig(ModelConfig):
 
 
 MODEL_TYPES = {"uni": UniConfig, "vap": VAPConfig, "vga": VGAConfig}
+DEFAULT_RECIPES = {"uni": "inference", "vga": "teacher"}
 ALIASES = {"native_flow": "uni", "mllm": "uni", "vapv2": "vap", "wan": "vga"}
 PATH_FIELDS = {"weights", "asset_dir", "model_config", "stats_file", "qwen_dir", "ema_dir"}
 OPTIMIZATION_FIELDS = {"uni": ("tiled", "ordered_kernels"), "vap": ("tiled", "use_kv_cache"),
@@ -163,8 +164,8 @@ def read_config(source, **overrides):
         path = Path(source).expanduser()
         if not path.is_file():
             # Named recipes always resolve inside the installed package.
-            if path == Path("uni"):
-                path = Path("uni/v03_h5_650k")
+            if len(path.parts) == 1 and path.name in DEFAULT_RECIPES:
+                path /= DEFAULT_RECIPES[path.name]
             parts = path.parts
             if len(parts) != 2 or any(p in (".", "..") for p in parts):
                 raise FileNotFoundError(source)
