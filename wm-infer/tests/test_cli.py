@@ -64,7 +64,7 @@ def test_cli_optimization_override(tmp_path, capsys):
 
 
 def test_vga_cpu_offload_config(capsys):
-    recipe = "vga/teacher"
+    recipe = "vga"
     assert not cli.read_config(recipe).cpu_offload
     cli.main(["config", "validate", "--config", recipe, "--cpu-offload", "--dump-effective"])
     values = json.loads(capsys.readouterr().out)
@@ -82,7 +82,7 @@ def test_uni_debug_switch_is_hidden_by_default(capsys):
     assert result.value.code == 0
     assert "ordered-kernels" not in capsys.readouterr().out
 
-    args = ["config", "validate", "--config", "uni/v03_h5_650k", "--dump-effective"]
+    args = ["config", "validate", "--config", "uni", "--dump-effective"]
     cli.main(args)
     assert "ordered_kernels" not in capsys.readouterr().out
     cli.main([*args, "--no-ordered-kernels"])

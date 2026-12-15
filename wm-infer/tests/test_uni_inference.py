@@ -7,18 +7,19 @@ from wm_infer.config import UniConfig, read_config
 from wm_infer.models.uni.data import history_arrays, pixel_tensor
 
 
-def test_v03_recipe_defaults_and_reference():
+def test_uni_recipe_defaults():
     recipe = read_config("uni")
-    assert recipe == read_config("uni/v03_h5_650k")
-    assert recipe == read_config("native_flow/v03_h5_650k")
+    assert recipe.execution_profile == "uni"
     assert (recipe.mode, recipe.steps, recipe.seed, recipe.engine) == ("ti2va", 10, 42, "auto")
     assert UniConfig().steps == recipe.steps
     assert read_config("uni", engine="eager").engine == "eager"
+    with pytest.raises(ValueError, match="10 steps"):
+        read_config("uni", steps=1)
     with pytest.raises(ValueError, match="requires a CUDA device"):
         create_pipeline(recipe, weights="model.safetensors", device="cpu")
 
 
-def test_v03_preserves_fp32_mosaics_and_masked_first_frame():
+def test_uni_preserves_fp32_mosaics_and_masked_first_frame():
     pixels = np.array([[[0.12345, -0.625, 1.0 + np.finfo(np.float32).eps]]], dtype=np.float32)
     history = dict(history_frames=np.stack([pixels] * 5), history_valid=[0, 0, 0, 0, 1],
                    history_temporal_ids=np.arange(0, 40, 8), history_current_episode_position=32,

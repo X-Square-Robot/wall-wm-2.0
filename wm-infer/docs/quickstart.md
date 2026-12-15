@@ -110,10 +110,10 @@ The next 32 action steps are in `vap-sequence/window-0001/action.npy`. [Observat
 
 ## VGA
 
-Download the [VGA checkpoint](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher) from Hugging Face. The command saves the weights, configuration and statistics for poses and actions in `checkpoints/vga/teacher/`.
+Download the [VGA checkpoint](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga) from Hugging Face. The command saves the weights, configuration and statistics for poses and actions in `checkpoints/vga/`.
 
 ```bash
-hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir checkpoints
+hf download x-square-robot/wall-wm-2.0 --include 'vga/*' --exclude 'vga/*/*' --local-dir checkpoints
 ```
 
 Next, [download the Wan files](#wan-assets) to `assets/wan/`. Skip this step if you already have them for Uni.
@@ -124,7 +124,7 @@ Generate four successive inputs for this example. The command below uses the fir
 
 ```bash
 python examples/generate_observations.py vga vga-observations --windows 4
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --output vga-output
@@ -137,7 +137,7 @@ Read `vga-output/action.npy` for the predicted targets of both arms. The array h
 This command reads all four files in one session. Each prediction returns 32 action steps. The example files represent an interval of 24 executed steps before each new prediction. Each later file includes images captured during those steps and the arm poses at the end of the interval.
 
 ```bash
-wm-infer run --config vga/teacher --weights checkpoints/vga/teacher \
+wm-infer run --config vga --weights checkpoints/vga \
   --instruction 'Place the cup on the tray' \
   --input vga-observations/window-0.npz \
   --input vga-observations/window-1.npz \

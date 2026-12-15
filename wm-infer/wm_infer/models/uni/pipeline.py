@@ -17,7 +17,7 @@ from .weights import load_weights
 MODES = ("ti2a", "ti2v", "ti2va", "tia2v", "tiv2a", "tiav", "tiva")
 VIDEO_MODES = {"ti2v", "ti2va", "tia2v", "tiav", "tiva"}
 CONFIG_PATHS = {"asset_dir", "action_dit_pretrained_path", "manifest", "instruction_table", "output_dir"}
-V03_MODEL_CONFIG = Path(__file__).parents[2] / "configs/models/uni/v03_h5_650k_model.yaml"
+BUILTIN_MODEL_CONFIG = Path(__file__).parents[2] / "configs/models/uni/model.yaml"
 
 
 def _pixels(value, *, video=False):
@@ -43,25 +43,25 @@ def _pixels(value, *, video=False):
     return value
 
 
-def _validate_v03_model(config):
-    reference = read_config(V03_MODEL_CONFIG)
+def _validate_model_config(config):
+    reference = read_config(BUILTIN_MODEL_CONFIG)
     model = config["model"]
     # The other optional model settings have the same defaults in build_model.
     defaults = {"num_history_frames": 0, "action_video_read_mode": "current_only"}
     for field, expected in reference["model"].items():
         if model.get(field, defaults.get(field, expected)) != expected:
-            raise ValueError(f"v03_h5_650k requires model.{field}={expected!r}")
+            raise ValueError(f"The Uni preset requires model.{field}={expected!r}")
     data = config["data"]
     if tuple(data["image_size"]) != tuple(reference["data"]["image_size"]) or data.get("source_fps", 24) != 20:
-        raise ValueError("v03_h5_650k requires 384x320 mosaics at source_fps=20")
+        raise ValueError("The Uni preset requires 384x320 mosaics at source_fps=20")
     if data.get("action_normalization") not in ("identity", {"type": "identity"}):
-        raise ValueError("v03_h5_650k returns normalized actions and requires identity action_normalization")
+        raise ValueError("The Uni preset requires data.action_normalization=identity")
 
 
 class Pipeline(AbstractContextManager):
     def __init__(self, config):
         self.config = config
-        self.v03_h5_650k = config.execution_profile == "v03_h5_650k"
+        self.use_uni_profile = config.execution_profile == "uni"
         path = Path(config.weights)
         if path.is_dir():
             if config.model_config:
@@ -74,20 +74,20 @@ class Pipeline(AbstractContextManager):
                 path = path / "model.safetensors"
         elif config.model_config:
             self.model_config_path = Path(config.model_config)
-        elif self.v03_h5_650k:
-            self.model_config_path = V03_MODEL_CONFIG
+        elif self.use_uni_profile:
+            self.model_config_path = BUILTIN_MODEL_CONFIG
         else:
             raise ValueError("Bare compatible weights require model_config")
         self.model_config = read_config(self.model_config_path)
         architecture = self.model_config["model"].get("architecture", "wan22_5b")
         if config.tiled and architecture == "wan22_5b":
             raise ValueError("Uni 5B requires untiled VAE encoding. Set tiled=False or use --tiled 0.")
-        if self.v03_h5_650k and self.model_config_path != V03_MODEL_CONFIG:
-            _validate_v03_model(self.model_config)
+        if self.use_uni_profile and self.model_config_path != BUILTIN_MODEL_CONFIG:
+            _validate_model_config(self.model_config)
         self.frozen_config = deepcopy(self.model_config)
         if architecture != "tiny_test_only":
             model = self.model_config["model"]
-            default_assets = DEFAULT_ASSET_DIR.resolve() if self.v03_h5_650k else "assets/wan22"
+            default_assets = DEFAULT_ASSET_DIR.resolve() if self.use_uni_profile else "assets/wan22"
             assets = config.asset_dir or model.get("asset_dir", default_assets)
             model["asset_dir"] = str(self.model_config_path.parent / Path(assets).expanduser())
             if model.get("action_dit_pretrained_path"):
@@ -96,9 +96,11 @@ class Pipeline(AbstractContextManager):
         self.device = config.device
         if self.device == "auto":
             self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        if self.v03_h5_650k and (torch.device(self.device).type != "cuda" or not torch.cuda.is_available()
-                                 or torch.version.cuda is None or torch.cuda.get_device_capability(self.device)[0] < 8):
-            raise ValueError("v03_h5_650k requires a CUDA device with native BF16 support")
+        if self.use_uni_profile and (
+            torch.device(self.device).type != "cuda" or not torch.cuda.is_available()
+            or torch.version.cuda is None or torch.cuda.get_device_capability(self.device)[0] < 8
+        ):
+            raise ValueError("The Uni preset requires a CUDA device with native BF16 support")
         if self.device == "cuda":
             self.device = f"cuda:{torch.cuda.current_device()}"
         if architecture == "tiny_test_only":
@@ -113,7 +115,7 @@ class Pipeline(AbstractContextManager):
         self.model.eval()
         accelerate(self.model, config.engine, ordered_kernels=config.ordered_kernels)
         options = self.model._inference_options
-        if self.v03_h5_650k and options is not None:
+        if self.use_uni_profile and options is not None:
             # Sparse history grows to five frames. Keep the current denoiser shape
             # and the three VAE graphs for the current image, history and decoding.
             options.max_graphs = 1
@@ -121,19 +123,19 @@ class Pipeline(AbstractContextManager):
 
     def _history(self, history, size):
         if bool(self.model.num_history_frames) != (history is not None):
-            raise ValueError("H5 weights require history and H0 weights require a current image only")
+            raise ValueError(f"This Uni checkpoint expects {self.model.num_history_frames} history frames")
         if history is None:
             return {}
         settings = dict(num_history_frames=self.model.num_history_frames,
                         history_sampling=self.model.history_sampling)
         read = load_history if isinstance(history, (str, Path)) else history_arrays
-        tensors = read(history, settings, size, normalized=self.v03_h5_650k)
+        tensors = read(history, settings, size, normalized=self.use_uni_profile)
         return {key: value.unsqueeze(0) for key, value in tensors.items()}
 
     @torch.no_grad()
     def predict(self, request):
         device = torch.cuda.device(self.device) if self.device.startswith("cuda:") else nullcontext()
-        precision = torch.autocast("cuda", dtype=torch.bfloat16) if self.v03_h5_650k else nullcontext()
+        precision = torch.autocast("cuda", dtype=torch.bfloat16) if self.use_uni_profile else nullcontext()
         with device, precision:
             return self._predict(request)
 
@@ -148,8 +150,8 @@ class Pipeline(AbstractContextManager):
         if type(steps) is not int or steps < 1:
             raise ValueError("steps: expected a positive integer")
         seed = request.get("seed", self.config.seed)
-        if self.v03_h5_650k and (mode != self.config.mode or steps != self.config.steps or seed != self.config.seed):
-            raise ValueError("v03_h5_650k requires TI2VA, 10 steps and seed 42")
+        if self.use_uni_profile and (mode != self.config.mode or steps != self.config.steps or seed != self.config.seed):
+            raise ValueError("The Uni preset requires TI2VA, 10 steps and seed 42")
         action = request.get("condition_action")
         video = request.get("condition_video")
         if (action is not None) != (mode == "tia2v"):
@@ -175,7 +177,7 @@ class Pipeline(AbstractContextManager):
             if action.shape != (32, dim):
                 raise ValueError(f"condition_action: expected shape [32,{dim}]")
             action = torch.from_numpy(normalize_action(action, normalization, dim).copy())[None]
-        pixels = pixel_tensor(image, normalized=self.v03_h5_650k, field="image")[None]
+        pixels = pixel_tensor(image, normalized=self.use_uni_profile, field="image")[None]
         if video is not None:
             video = pixel_tensor(video, normalized=False, field="condition_video")[None]
         origin = 40.0 if model.num_history_frames else 0.0
@@ -229,7 +231,7 @@ class Pipeline(AbstractContextManager):
                     stage_timings=result["stage_timings"], outputs=sorted(set(result) & {"action", "video"}))
         if self.config.ordered_kernels is not None:
             info["ordered_kernels"] = bool(options and options.ordered_norms)
-        if self.v03_h5_650k:
+        if self.use_uni_profile:
             info.update(execution_profile=self.config.execution_profile, input_format="rgb_float32_minus1_to1",
                         cuda_bf16_autocast=True)
         (directory / "run.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
