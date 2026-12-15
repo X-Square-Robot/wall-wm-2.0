@@ -175,8 +175,8 @@ _CHECKPOINT_STATS_MANIFEST_FILENAME = "mot_chunk_relative_stats_manifest.json"
 
 
 _RESOLVED_VECTOR_KEYS = ("action_mean", "action_std", "proprio_mean", "proprio_std")
-# Only this original 270k manifest has a verified, unmarked default at index zero.
-_TEACHER_270K_MANIFEST_SHA256 = "2ef046ebdd73bbe2b2bec5a5e02e41e281ebbb21f851c447bbec3a376d0a649e"
+# Only this legacy manifest is known to use the first dataset type as its implicit default.
+_LEGACY_MANIFEST_SHA256 = "2ef046ebdd73bbe2b2bec5a5e02e41e281ebbb21f851c447bbec3a376d0a649e"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -382,7 +382,7 @@ def _default_dataset_type(manifest, dataset_types):
     if len(dataset_types) == 1:
         return dataset_types[0]
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
-    if hashlib.sha256(canonical).hexdigest() == _TEACHER_270K_MANIFEST_SHA256:
+    if hashlib.sha256(canonical).hexdigest() == _LEGACY_MANIFEST_SHA256:
         return dataset_types[0]
     raise ValueError(f"checkpoint has no default_dataset_type. Select --dataset-type from {dataset_types}")
 
