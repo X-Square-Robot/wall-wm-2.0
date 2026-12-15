@@ -38,6 +38,22 @@ def test_create_pipeline_in_inference_mode(tiny_uni):
     np.testing.assert_array_equal(actual, expected)
 
 
+def test_checkpoint_directory_matches_export(tiny_uni, tmp_path):
+    recipe, request = tiny_uni
+    exported = Path(recipe["weights"])
+    checkpoint = tmp_path / "uni"
+    checkpoint.mkdir()
+    (checkpoint / "model.safetensors").symlink_to(exported / "model.safetensors")
+    (checkpoint / "config.yml").write_bytes((exported / "config.json").read_bytes())
+
+    with create_pipeline(**recipe, device="cpu") as pipe:
+        expected = pipe.predict(request)["action"]
+    recipe["weights"] = checkpoint
+    with create_pipeline(**recipe, device="cpu") as pipe:
+        assert pipe.model_config_path == checkpoint / "config.yml"
+        np.testing.assert_array_equal(pipe.predict(request)["action"], expected)
+
+
 def test_run_report_records_relative_file_paths(tiny_uni, tmp_path, monkeypatch):
     recipe, request = tiny_uni
     monkeypatch.chdir(tmp_path)

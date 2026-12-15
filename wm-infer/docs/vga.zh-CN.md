@@ -29,7 +29,13 @@ python -m pip install './wm_infer-0.1.0-py3-none-any.whl[vga]'
 
 ## 准备权重和配套文件
 
-将 `model.safetensors`、`config.yml` 和 `mot_chunk_relative_stats_manifest.json` 放到 `checkpoints/vga/teacher/`。将位姿和动作换算用的 JSON 放在清单的 `resolved_stats_file` 指定的位置。相对路径以权重目录为基准。
+从 Hugging Face 下载 [VGA 模型文件](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher)。命令会把权重、配置以及位姿和动作的统计文件放到 `checkpoints/vga/teacher/`。
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir checkpoints
+```
+
+保留下载后的目录结构。`mot_chunk_relative_stats_manifest.json` 中的 `resolved_stats_file` 指向配套的统计文件，相对路径以权重目录为基准。
 
 用下面的命令准备 Wan 视频编解码器 `assets/wan/Wan2.2_VAE.pth`、文本编码器 `assets/wan/models_t5_umt5-xxl-enc-bf16.pth` 和 `assets/wan/google/umt5-xxl/` 下的分词器。已为 Uni 下载同一套文件时，可以直接共用。 [Wan 文件列表](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
 

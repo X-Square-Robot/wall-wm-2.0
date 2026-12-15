@@ -29,7 +29,13 @@ python -m pip install './wm_infer-0.1.0-py3-none-any.whl[vap]'
 
 ## 准备权重和配套文件
 
-将权重、配置和动作统计文件放在 `checkpoints/vap/`。配套的 Qwen 文本编码器和分词器放在 `qwen/` 下。
+从 Hugging Face 下载 [VAP 权重、配置和动作统计文件](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap)，保存到 `checkpoints/vap/`。
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vap/*' --local-dir checkpoints
+```
+
+下载 Qwen 后，目录中会包含以下文件。
 
 ```text
 checkpoints/vap/

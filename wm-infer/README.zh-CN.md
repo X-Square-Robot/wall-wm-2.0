@@ -4,13 +4,13 @@
 
 在本地用 Uni、VAP 和 VGA 预测动作或视频。通过 Python 或命令行加载权重、传入数据并获取预测结果。运行模型需要 CUDA GPU。
 
-选择一个模型，用本地权重和脚本生成的示例输入完成首次预测。 [快速启动](docs/quickstart.zh-CN.md)
+选择一个模型，按照[快速启动](docs/quickstart.zh-CN.md)下载权重、生成示例输入并完成首次预测。
 
-| 模型 | 推理配置 | 单次预测输出 |
-| --- | --- | --- |
-| [Uni](docs/quickstart.zh-CN.md#uni) | `uni` | 32 步动作（每步 26 个模型输出值）和 9 帧 RGB 视频 |
-| [VAP](docs/quickstart.zh-CN.md#vap) | `vap/single_frame`（单次）、`vap/ar`（连续） | 32 步双臂动作 |
-| [VGA](docs/quickstart.zh-CN.md#vga) | `vga/teacher` | 32 步动作，以及本轮是否重新预测了后续画面 |
+| 模型 | 权重与配置 | 推理配置 | 单次预测输出 |
+| --- | --- | --- | --- |
+| [Uni](docs/quickstart.zh-CN.md#uni) | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni) | `uni` | 32 步动作（每步 26 个模型输出值）和 9 帧 RGB 视频 |
+| [VAP](docs/quickstart.zh-CN.md#vap) | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap) | `vap/single_frame`（单次）、`vap/ar`（连续） | 32 步双臂动作 |
+| [VGA](docs/quickstart.zh-CN.md#vga) | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher) | `vga/teacher` | 32 步动作，以及本轮是否重新预测了后续画面 |
 
 在 Python 中，从 Uni 快速启动生成的 `.npz` 输入文件读取当前画面和历史画面。
 
@@ -18,7 +18,7 @@
 import numpy as np
 from wm_infer import create_pipeline
 
-with create_pipeline("uni", weights="checkpoints/uni/model.safetensors") as pipeline:
+with create_pipeline("uni", weights="checkpoints/uni") as pipeline:
     with np.load("uni-observations/window-0.npz", allow_pickle=False) as obs:
         result = pipeline.predict({"image": obs["image"], "history": obs, "instruction": "Place the cup on the tray"})
 ```

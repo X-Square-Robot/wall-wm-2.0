@@ -1,6 +1,6 @@
 # 快速启动
 
-选择与你的本地权重对应的模型，并准备一张 CUDA GPU 和 Python 3.10 或更高版本。脚本生成的 `.npz` 示例输入文件包含相机画面和所选模型需要的其他数据。
+准备一张 CUDA GPU 和 Python 3.10 或更高版本。选择一个模型，按下文下载它的权重和配套文件。示例脚本会生成包含相机画面和其他所需数据的 `.npz` 文件。
 
 各模型都把动作保存为 NumPy 数组 `action.npy`。每一行对应一步动作，每列的含义由所用模型决定。
 
@@ -33,7 +33,7 @@ python -m venv .venv
 python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
 ```
 
-安装后留在同一工作目录，按下文准备所选模型的权重和观测。示例输入只需生成一次，每次预测都使用新的输出目录。
+安装后留在同一工作目录。如果 Hugging Face 要求登录，请先运行 `hf auth login`，使用有读取权限的账号登录。示例输入只需生成一次，每次预测都使用新的输出目录。
 
 ## Uni
 
@@ -43,7 +43,13 @@ python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
 python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False))"
 ```
 
-将权重放到 `checkpoints/uni/model.safetensors`，将 Wan 视频编解码器、文本编码器和分词器放到 `assets/wan/`。 [下载 Wan 配套文件](#下载-wan-配套文件)
+从 Hugging Face 下载 [Uni 权重和配置](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni)。命令会把 `model.safetensors` 和 `config.yml` 放到 `checkpoints/uni/`。
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'uni/*' --local-dir checkpoints
+```
+
+接着将 [Wan 配套文件](#下载-wan-配套文件)下载到 `assets/wan/`。如果已为 VGA 下载过，可直接共用。
 
 ### 给一份观测，同时预测动作和视频
 
@@ -51,7 +57,7 @@ python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_
 
 ```bash
 python examples/generate_observations.py uni uni-observations
-wm-infer run --config uni --weights checkpoints/uni/model.safetensors \
+wm-infer run --config uni --weights checkpoints/uni \
   --instruction 'Place the cup on the tray' \
   --input uni-observations/window-0.npz \
   --output uni-output
@@ -61,9 +67,13 @@ wm-infer run --config uni --weights checkpoints/uni/model.safetensors \
 
 ## VAP
 
-使用 VAP 发布版权重和连续预测配置 `vap/ar`。将 `model.safetensors`、`config.yml`、`action_stats.json` 和 `normalizer_action.pth` 一起放到 `checkpoints/vap/`。
+从 Hugging Face 下载 [VAP 权重、配置和动作统计文件](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap)，保存到 `checkpoints/vap/`。
 
-将配套的 Qwen 文本编码器和分词器放到 `checkpoints/vap/qwen/`。需要下载时执行下面的命令。 [Qwen 配套文件](https://huggingface.co/Qwen/Qwen3.5-9B/tree/c202236235762e1c871ad0ccb60c8ee5ba337b9a)
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vap/*' --local-dir checkpoints
+```
+
+再将 [Qwen 文本编码器和分词器](https://huggingface.co/Qwen/Qwen3.5-9B/tree/c202236235762e1c871ad0ccb60c8ee5ba337b9a)下载到 `checkpoints/vap/qwen/`。
 
 ```bash
 hf download Qwen/Qwen3.5-9B --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a \
@@ -100,7 +110,13 @@ wm-infer run --config vap/ar --weights checkpoints/vap \
 
 ## VGA
 
-使用 VGA 发布版权重（`vga/teacher`）。将 `model.safetensors`、`config.yml` 和 `mot_chunk_relative_stats_manifest.json` 放到 `checkpoints/vga/teacher/`。清单的 `resolved_stats_file` 指向位姿和动作的数值换算文件，把对应的 JSON 一起放好。发布版权重会自动选择换算参数。VGA 和 Uni 共用 `assets/wan/` 下的 Wan 文件。 [下载 Wan 配套文件](#下载-wan-配套文件)
+从 Hugging Face 下载 [VGA 模型文件](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher)。命令会把权重、配置以及位姿和动作的统计文件放到 `checkpoints/vga/teacher/`。
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir checkpoints
+```
+
+接着将 [Wan 配套文件](#下载-wan-配套文件)下载到 `assets/wan/`。如果已为 Uni 下载过，可直接共用。
 
 ### 生成第一个视频计划，并预测动作
 
