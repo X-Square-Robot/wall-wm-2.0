@@ -29,7 +29,13 @@ python -m pip install './wm_infer-0.1.0-py3-none-any.whl[vap]'
 
 ## Prepare the weights and assets
 
-Place the weights, configuration and action statistics in `checkpoints/vap/`. Put the matching Qwen text encoder and tokenizer in `qwen/`.
+Download the [VAP weights, configuration and action statistics](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap) from Hugging Face into `checkpoints/vap/`.
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vap/*' --local-dir checkpoints
+```
+
+Once you download Qwen, the directory will contain these files.
 
 ```text
 checkpoints/vap/

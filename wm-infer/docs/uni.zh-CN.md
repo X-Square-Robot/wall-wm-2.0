@@ -37,7 +37,13 @@ python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_
 
 ## 准备权重和配套文件
 
-将 `model.safetensors` 和 `config.yml` 一起放到 `checkpoints/uni/`。将目录传给 `--weights`，程序会自动读取这两个文件。如果只有原来的权重文件，直接传入文件路径即可使用内置模型配置。
+从 Hugging Face 下载 [Uni 权重和配置](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni)。命令会把 `model.safetensors` 和 `config.yml` 放到 `checkpoints/uni/`。
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'uni/*' --local-dir checkpoints
+```
+
+将目录传给 `--weights`，程序会自动读取这两个文件。如果只有原来的权重文件，直接传入文件路径即可使用内置模型配置。
 
 用下面的命令准备 Wan 视频编解码器 `assets/wan/Wan2.2_VAE.pth`、文本编码器 `assets/wan/models_t5_umt5-xxl-enc-bf16.pth` 和 `assets/wan/google/umt5-xxl/` 下的分词器。已为 VGA 下载同一套文件时，可以直接共用。 [Wan 文件列表](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
 

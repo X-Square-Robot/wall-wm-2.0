@@ -1,6 +1,6 @@
 # Run your first prediction
 
-Choose the model that matches your local weights. You also need a CUDA GPU and Python 3.10 or later. The example script generates `.npz` input files with camera images and any other inputs the model needs.
+You need a CUDA GPU and Python 3.10 or later. Choose one model and download its weights and companion files below. The example script generates `.npz` files with camera images and the other inputs the model needs.
 
 In each example, `action.npy` is a NumPy array with one row per predicted step. Its columns follow the model's action format.
 
@@ -33,7 +33,7 @@ Pass the path to your downloaded `.whl` file. Add `[uni]`, `[vap]` or `[vga]` to
 python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
 ```
 
-After installation, stay in the working directory and follow your model's setup below. Generate the example inputs once and choose a fresh output directory for each prediction run.
+Stay in the same working directory after installation. If Hugging Face requires authentication, run `hf auth login` with an account that has read access. Generate the example inputs once and use a fresh output directory for each run.
 
 ## Uni
 
@@ -43,7 +43,13 @@ The released Uni weights require a CUDA GPU that can run BF16 operations in hard
 python -c "import torch; print(torch.version.cuda is not None and torch.cuda.is_available() and torch.cuda.is_bf16_supported(including_emulation=False))"
 ```
 
-Put `model.safetensors` and `config.yml` together in `checkpoints/uni/`. Place the Wan video autoencoder, text encoder and tokenizer in `assets/wan/`. [Download the Wan files](#wan-assets)
+Download the [Uni weights and configuration](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni) from Hugging Face. This saves `model.safetensors` and `config.yml` in `checkpoints/uni/`.
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'uni/*' --local-dir checkpoints
+```
+
+Next, [download the Wan files](#wan-assets) to `assets/wan/`. Skip this step if you already have them for VGA.
 
 ### Predict actions and video from one observation
 
@@ -61,9 +67,13 @@ Open `uni-output/video.mp4` to see the nine predicted frames. `uni-output/action
 
 ## VAP
 
-For the released VAP weights used with successive predictions (`vap/ar`), put `model.safetensors`, `config.yml`, `action_stats.json` and `normalizer_action.pth` together in `checkpoints/vap/`.
+Download the [VAP weights, configuration and action statistics](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap) from Hugging Face into `checkpoints/vap/`.
 
-Place the paired Qwen text encoder and tokenizer in `checkpoints/vap/qwen/`. To download them, run the following command. [Qwen files](https://huggingface.co/Qwen/Qwen3.5-9B/tree/c202236235762e1c871ad0ccb60c8ee5ba337b9a)
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vap/*' --local-dir checkpoints
+```
+
+Next, download the [Qwen text encoder and tokenizer](https://huggingface.co/Qwen/Qwen3.5-9B/tree/c202236235762e1c871ad0ccb60c8ee5ba337b9a) to `checkpoints/vap/qwen/`.
 
 ```bash
 hf download Qwen/Qwen3.5-9B --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a \
@@ -100,7 +110,13 @@ The next 32 action steps are in `vap-sequence/window-0001/action.npy`. [Observat
 
 ## VGA
 
-For the released VGA weights (`vga/teacher`), put `model.safetensors`, `config.yml` and `mot_chunk_relative_stats_manifest.json` in `checkpoints/vga/teacher/`. That manifest points to the file containing the conversion values for measured poses and predicted actions. Include the JSON file named by `resolved_stats_file`. The released weights select those values automatically. Uni and VGA share the Wan files in `assets/wan/`. [Download the Wan files](#wan-assets)
+Download the [VGA checkpoint](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher) from Hugging Face. The command saves the weights, configuration and statistics for poses and actions in `checkpoints/vga/teacher/`.
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir checkpoints
+```
+
+Next, [download the Wan files](#wan-assets) to `assets/wan/`. Skip this step if you already have them for Uni.
 
 ### Make the first video plan and predict actions
 

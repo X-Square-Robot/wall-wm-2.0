@@ -29,7 +29,13 @@ python -m pip install './wm_infer-0.1.0-py3-none-any.whl[vga]'
 
 ## Prepare the weights and assets
 
-Place `model.safetensors`, `config.yml` and `mot_chunk_relative_stats_manifest.json` in `checkpoints/vga/teacher/`. Put the JSON file for scaling poses and actions at the location specified by `resolved_stats_file` in the manifest. Relative paths resolve from the weight directory.
+Download the [VGA checkpoint](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher) from Hugging Face. The command saves the weights, configuration and statistics for poses and actions in `checkpoints/vga/teacher/`.
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vga/teacher/*' --local-dir checkpoints
+```
+
+Keep the downloaded files together. The `resolved_stats_file` entry in `mot_chunk_relative_stats_manifest.json` points to the statistics file relative to the weight directory.
 
 Run the command below to get the Wan video autoencoder at `assets/wan/Wan2.2_VAE.pth`, the text encoder at `assets/wan/models_t5_umt5-xxl-enc-bf16.pth` and the tokenizer in `assets/wan/google/umt5-xxl/`. You can share these files with Uni. [Wan files](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B/tree/921dbaf3f1674a56f47e83fb80a34bac8a8f203e)
 

@@ -13,7 +13,7 @@
 [![Inference](https://img.shields.io/badge/wm--infer-Uni%20%7C%20VAP%20%7C%20VGA-6C5CE7?style=for-the-badge)](wm-infer/README.zh-CN.md)
 [![License](https://img.shields.io/badge/License-Apache--2.0-2E8B57?style=for-the-badge)](LICENSE)
 
-**中文** · [English](README.md)
+**中文** · [English](README.md) · [🤗 Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0)
 
 [项目全景](#-项目全景) · [模型对比](#-三模型速览) · [VAP](#-vap统一文本记忆与视频动作联合建模) · [UNI](#-uni任务路由的视频动作双专家) · [VGA](#-vga长时程视频世界模型与动作策略) · [快速开始](#-快速开始) · [统一训练](#-统一训练wm-train) · [本地推理](#-本地推理)
 
@@ -403,7 +403,13 @@ WALL-WM-2.0 的训练融合不是把三种模型硬塞进同一个 `forward`，�
 
 ## ⚡ 本地推理
 
-`wm-infer` 提供统一的 `create_pipeline(...)` Python API 和 `wm-infer run` 命令，在本地 CUDA GPU 上运行 Uni、VAP 和 VGA。VAP AR 和 VGA 通过显式会话保留观测历史。快速启动说明了各模型所需的权重文件、如何生成示例输入以及如何运行预测。 [快速启动](wm-infer/docs/quickstart.zh-CN.md) · [Quickstart](wm-infer/docs/quickstart.md)
+`wm-infer` 提供统一的 `create_pipeline(...)` Python API 和 `wm-infer run` 命令，在本地 CUDA GPU 上运行 Uni、VAP 和 VGA。VAP AR 和 VGA 通过显式会话保留观测历史。按[快速启动](wm-infer/docs/quickstart.zh-CN.md)的步骤下载所选模型、生成示例输入并完成首次预测。
+
+| 模型 | 权重与配置 | 推理指南 |
+| --- | --- | --- |
+| Uni | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni) | [Uni 推理指南](wm-infer/docs/uni.zh-CN.md) |
+| VAP | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap) | [VAP 推理指南](wm-infer/docs/vap.zh-CN.md) |
+| VGA | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga/teacher) | [VGA 推理指南](wm-infer/docs/vga.zh-CN.md) |
 
 在仓库根目录创建推理环境并查看 Uni 配方。
 
