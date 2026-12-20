@@ -34,6 +34,7 @@ class SyntheticVAPDataset(Dataset):
         height: int,
         width: int,
         seed: int,
+        instruction: str = "pick up the object and place it in the box",
     ) -> None:
         self.action_dim = int(action_dim)
         self.state_dim = int(state_dim)
@@ -42,6 +43,7 @@ class SyntheticVAPDataset(Dataset):
         self.height = int(height)
         self.width = int(width)
         self.seed = int(seed)
+        self.instruction = str(instruction)
         if any(
             value <= 0
             for value in (
@@ -105,7 +107,7 @@ class SyntheticVAPDataset(Dataset):
             "action_valid_mask": torch.ones(
                 self.action_steps, dtype=torch.float32
             ),
-            "instruction": "pick up the object and place it in the box",
+            "instruction": self.instruction,
             "caption": "synthetic x2robot_dataset_v2 VAP benchmark",
             "dataset_name": "x2_synthetic",
             "camera_names": ["face_view", "left_wrist_view", "right_wrist_view"],
@@ -216,6 +218,7 @@ def build(cfg, ctx: BuildContext) -> DataBundle:
         height=int(cfg.data.height),
         width=int(cfg.data.width),
         seed=int(cfg.data.seed),
+        instruction=getattr(cfg.data, "instruction", "pick up the object and place it in the box"),
         length=total_samples,
     )
     sampler = DistributedSampler(

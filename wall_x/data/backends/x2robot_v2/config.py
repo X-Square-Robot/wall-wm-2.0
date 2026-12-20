@@ -15,6 +15,7 @@ class X2RobotV2DataConfig(DataConfig):
     """x2robot_dataset_v2 data config."""
 
     dataset_type: str = "x2robot_v2"
+    action_chunks_already_local: bool = False
     dataset_config_path: Optional[str] = None
     val_dataset_config_path: Optional[str] = None
     val_num_workers: int = 0

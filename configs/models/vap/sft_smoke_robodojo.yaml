@@ -1,0 +1,230 @@
+# Real-data VAP RoboDojo SFT single-node smoke recipe.
+checkpoint:
+  model_init_allowed_missing_keys: []
+  resume_from: null
+  save_path: ${VAP_OUTPUT}
+  strict_model_load: false
+  try_harder: false
+  require_training_state: false
+  restore_dataset_state: false
+  rebase_learning_rate: false
+data:
+  dataset_type: x2robot_v2
+  dataset_config_path: ${VAP_DATA_CONFIG}
+  val_dataset_config_path: null
+  obs_horizon: 1
+  history_length: 0
+  history_interval: 1
+  future_length: 32
+  future_interval: 2
+  image_history_length: 1
+  image_horizon: 32
+  action_history_length: 0
+  build_val_dataset: false
+  normalizer_config:
+    clip: true
+    customized_action_statistic_dof: ${VAP_ACTION_STATS}
+    delta_key: delta_001
+    min_key: q001
+  num_workers: 0
+  prefetch_factor: 2
+  pin_memory: false
+  persistent_workers: false
+  in_order: true
+  h2d_prefetch: false
+  action_chunks_already_local: true
+debug:
+  enable_mfu: false
+  enable_mfu_profile: false
+  max_steps: 1
+  module_metrics: false
+  module_metrics_interval_steps: 1000
+  module_metrics_first_step: 5
+  module_metrics_include_backward: false
+  module_metrics_aggregate_ranks: true
+  module_metrics_max_modules: 192
+  show_time_details: true
+  torch_compile: false
+  torch_compile_backend: inductor
+  torch_compile_dynamic: false
+  torch_compile_fullgraph: false
+  torch_compile_mode: default
+distributed:
+  backend: dmuon
+  bf16: true
+  dmuon:
+    hsdp_replicate_size: 1
+    sharding_strategy: _hybrid_shard_zero2
+  use_amp: false
+  use_gradient_checkpointing: false
+  use_gradient_checkpointing_offload: false
+  use_mixed_precision: true
+hyperparams:
+  batch_size_per_gpu: 1
+  gradient_accumulation_steps: 1
+  num_epoch: 1
+  optimizer:
+    adamw_lr: 1.0e-05
+    learning_rate: 1.0e-05
+    max_grad_norm: 1.0
+    muon_lr: 1.0e-05
+    optimizer_type: dmuon
+  scheduler:
+    min_lr: 1.0e-06
+    num_training_steps: 1
+    num_warmup_steps: 0
+    scheduler_type: cosine
+  seed: 42
+logging:
+  enable_validation: false
+  epoch_save_interval: 999999
+  log_interval: 1
+  log_name: sft_real_robodojo
+  log_project: wallx_smoke
+  perf_log_skip_steps: 1
+  save_interval: 100000
+  use_wandb: false
+  val_interval: 1000
+model:
+  action_dim: 20
+  action_expert_dim: 1024
+  action_flow:
+    inference_steps: 8
+    sample_mode: uniform
+    shift: 1
+    train_timesteps: 1000
+  action_loss_weight: 1
+  action_steps_per_chunk: 32
+  ar_loss_scale: 2
+  architecture_version: vap.qwen_joint_ivava.v2
+  attention_backend: sdpa
+  base_model_id: Wan-AI/Wan2.2-TI2V-5B
+  fixed_resolution: true
+  height: 256
+  inference: false
+  joint_head_dim: 128
+  joint_num_heads: 24
+  max_views: 64
+  model_id_with_origin_paths:
+  - Wan-AI/Wan2.2-TI2V-5B:diffusion_pytorch_model*.safetensors
+  - Wan-AI/Wan2.2-TI2V-5B:Wan2.2_VAE.pth
+  model_paths: null
+  num_interleave_chunks: 2
+  num_views: 3
+  parallel_teacher_forcing: true
+  prompt_template: '{instruction}'
+  qwen35_text_recipe: plain_text_head_truncate_eos_last_hidden_v1
+  qwen35_truncation: head
+  rope_axes_dim:
+  - 8
+  - 36
+  - 42
+  - 42
+  text_encoder_backend: qwen35_cache
+  text_feature_cache_id: 5c745ef1bf674f6bf7c8f5b2f7fce5633856ff2fa7d928c04663c6fde18554f6
+  text_feature_cache_online_fallback: false
+  text_feature_cache_path: ${VAP_TEXT_FEATURE_CACHE_PATH}
+  text_feature_hidden_dim: 4096
+  text_feature_seq_len: 512
+  text_injection_mode: joint_ivava_prefix
+  text_position_mode: negative_time_4d
+  text_projector_output_dim: 3072
+  training_mode: paired_ivava
+  vae_temporal_stride: 4
+  video_flow:
+    inference_steps: 50
+    sample_mode: uniform
+    shift: 5
+    train_timesteps: 1000
+  video_frames_per_chunk: 16
+  video_loss_weight: 1
+  width: 320
+  robust_a0: true
+  action_prefix_noise_enabled: true
+  action_prefix_noise_probability: 0.8
+  action_prefix_noise_std: 0.03
+  action_prefix_noise_warmup_steps: 600
+  action_loss_dimension_weights:
+  - 2
+  - 2
+  - 2
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 2
+  - 2
+  - 2
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  - 1
+  action_loss_dimension_weight_normalization: weighted_mean
+  state_film_enabled: false
+  validation:
+    action_openloop: false
+    num_val_samples: 1
+  action_prefix_noise_exclude_dims:
+  - 9
+  - 19
+  action_xm_best_of_k: 1
+  history_offsets:
+  - 32
+  - 64
+  - 96
+  - 128
+  - 256
+  memory_history_dropout_probability: 0
+  first_frame_memory_enabled: true
+  first_frame_memory_grid:
+  - 8
+  - 10
+  first_frame_memory_injection_mode: prefix_self_attention
+  first_frame_memory_position_mode: relative_age
+  first_frame_memory_reader_layers:
+  - 3
+  - 9
+  - 15
+  - 21
+  - 27
+  first_frame_memory_view_keys:
+  - view1
+  optimizations:
+    physical_attention: false
+    text_capacity: 0
+    flex_block_size: 64
+    fused_rope: false
+    rope_forward_cache: false
+    compile_blocks: false
+    compile_mode: default
+    compile_aux: false
+    compile_vae_encode: false
+    compile_vae_memory: false
+    vae_channels_last: false
+    vae_encode_chunk_size: 16
+    qwen35_cache_gpu_resident: false
+    foreach_adamw: false
+model_type: vap
+task:
+  action_horizon: 64
+  action_horizon_flow: 64
+  agent_pos_config:
+    state_left_ee_cartesian_pos: 3
+    state_left_ee_rotation_6D: 6
+    state_left_gripper: 1
+    state_right_ee_cartesian_pos: 3
+    state_right_ee_rotation_6D: 6
+    state_right_gripper: 1
+  dof_config:
+    master_left_ee_cartesian_pos_relative: 3
+    master_left_ee_rotation_6D_relative: 6
+    master_left_gripper: 1
+    master_right_ee_cartesian_pos_relative: 3
+    master_right_ee_rotation_6D_relative: 6
+    master_right_gripper: 1

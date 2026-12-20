@@ -25,6 +25,7 @@ class SyntheticVAPDataConfig(DataConfig):
     dataset_source_root: Optional[str] = None
     samples_per_gpu: int = 64
     seed: int = 10233
+    instruction: str = "pick up the object and place it in the box"
     height: int = 256
     width: int = 320
     image_horizon: int = 32
