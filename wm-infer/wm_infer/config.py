@@ -117,7 +117,7 @@ class VGA35BConfig(ModelConfig):
     def validate(self):
         if not 13 <= self.frames <= 158 or self.video_steps < 1 or self.steps < 1:
             raise ValueError("VGA-35B requires 13 to 158 frames and positive step counts")
-        if self.dataset_type not in (None, "x2_gripper_h", "x2ex_gripper_h", "x2ex_gripper_g"):
+        if self.dataset_type not in (None, "embodiment_0", "embodiment_1", "embodiment_2"):
             raise ValueError(f"dataset_type: unknown VGA-35B embodiment {self.dataset_type!r}")
 
 

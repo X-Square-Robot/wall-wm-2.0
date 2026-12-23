@@ -2,7 +2,6 @@
 import json
 import re
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -10,7 +9,7 @@ from torchvision.transforms import InterpolationMode
 from torchvision.transforms import functional as TF
 
 VIEWS = ("face_view", "left_wrist_view", "right_wrist_view")
-EMBODIMENTS = ("x2_gripper_h", "x2ex_gripper_h", "x2ex_gripper_g", "umi")
+EMBODIMENTS = ("embodiment_0", "embodiment_1", "embodiment_2", "embodiment_3")
 
 # Front camera on top, the two wrist cameras share the bottom row: (y, x, h, w) on a 576x512 canvas.
 TILES = {
@@ -20,17 +19,23 @@ TILES = {
 }
 
 
+def compose_mosaic(views, layout):
+    """{view: [T, h, w, 3] uint8} -> [T, H, W, 3] uint8 canvas; each view is resized into its tile."""
+    height, width = layout["canvas"]
+    canvas = torch.empty((len(next(iter(views.values()))), height, width, 3), dtype=torch.uint8)
+    for view, (y, x, h, w) in layout["tiles"].items():
+        chunk = torch.from_numpy(np.ascontiguousarray(views[view])).permute(0, 3, 1, 2)
+        chunk = TF.resize(chunk, [h, w], interpolation=InterpolationMode.BILINEAR, antialias=True)
+        canvas[:, y : y + h, x : x + w] = chunk.permute(0, 2, 3, 1)
+    return canvas
+
+
 def mosaic(views):
     """Three RGB views in VIEWS order -> uint8 [576, 512, 3]."""
     if len(views) != len(VIEWS):
         raise ValueError(f"views: expected {len(VIEWS)} images in the order {VIEWS}, received {len(views)}")
-    canvas = np.empty((576, 512, 3), dtype=np.uint8)
-    for view, (y, x, h, w) in zip(views, TILES.values()):
-        image = torch.from_numpy(np.ascontiguousarray(view, dtype=np.uint8))[None].permute(0, 3, 1, 2)
-        if image.shape[-2:] != (h, w):
-            image = TF.resize(image, [h, w], interpolation=InterpolationMode.BILINEAR, antialias=True)
-        canvas[y : y + h, x : x + w] = image[0].permute(1, 2, 0).numpy()
-    return canvas
+    frames = {name: np.ascontiguousarray(view, dtype=np.uint8)[None] for name, view in zip(VIEWS, views)}
+    return compose_mosaic(frames, {"canvas": (576, 512), "tiles": TILES})[0].numpy()
 
 
 # Instruction cleaning of the training captions: a leading frame-range prefix is stripped, HTML tags and
@@ -105,6 +110,14 @@ def rot6d_to_matrix(x):
     return np.stack([r1, r2, np.cross(r1, r2)], axis=-2)
 
 
+def read_action_stats(path):
+    """Per-embodiment slot statistics: {name: entry} with ``min`` and ``delta`` as float64 [slots, 20] arrays."""
+    with open(path, encoding="utf-8") as f:
+        table = json.load(f)["embodiments"]
+    return {name: dict(entry, min=np.asarray(entry["min"], np.float64), delta=np.asarray(entry["delta"], np.float64))
+            for name, entry in table.items()}
+
+
 @dataclass
 class ActionStats:
     embodiment: int
@@ -115,15 +128,15 @@ class ActionStats:
     def load(cls, path, dataset_type):
         if dataset_type not in EMBODIMENTS[:3]:
             raise ValueError(f"dataset_type must be one of {EMBODIMENTS[:3]}")
-        stats = json.loads(Path(path).read_text())["embodiments"][dataset_type]
-        return cls(stats["id"], np.asarray(stats["min"], np.float64), np.asarray(stats["delta"], np.float64))
+        stats = read_action_stats(path)[dataset_type]
+        return cls(stats["id"], stats["min"], stats["delta"])
 
     def decode(self, normalized, state):
         """Model output [S, 20] and the follower end-effector state (per arm: XYZ, 6D rotation, gripper) ->
         anchor-frame and world actions.
 
-        Every column maps [-1, 1] linearly onto its per-slot range; gripper columns map onto the closed..open
-        reading. Poses are relative to the anchor end-effector frame: p = p_a + R_a dp, R = R_a dR.
+        Every column maps [-1, 1] linearly onto its per-slot range. Poses are relative to the anchor
+        end-effector frame: p = p_a + R_a dp, R = R_a dR.
         """
         normalized = np.clip(np.asarray(normalized, np.float64), -1.0, 1.0)
         slots = len(normalized)

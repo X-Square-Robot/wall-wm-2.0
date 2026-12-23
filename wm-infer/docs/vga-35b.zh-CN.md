@@ -54,7 +54,7 @@ hf download MiniMaxAI/MiniMax-H3 --include 'FL2VA/*' \
 
 ### 许可
 
-`vga_35b/` 下的权重是 MiniMax-H3 的衍生模型（Model Derivative），适用 MiniMax H3 Community License Agreement，`LICENSE` 和 `NOTICE` 在同一目录。MiniMax-H3 FL2VA 文件适用同一许可证。该许可证仅在适用地域（Applicable Territory）内有效，即全球范围，但不包括欧盟、英国、大韩民国和美利坚合众国。使用这些权重及其输出时，须遵守许可证第 V 节的使用限制和附件 A 的可接受使用政策（Acceptable Use Policy）。
+`vga_35b/` 下的权重是 MiniMax-H3 的衍生模型（Model Derivative），适用 MiniMax H3 Community License Agreement，`LICENSE` 和 `NOTICE` 在同一目录。MiniMax-H3 FL2VA 文件适用同一许可证，其中的文本编码器 Qwen3-VL-32B 适用 Apache 2.0 许可证。该许可证仅在适用地域（Applicable Territory）内有效，即全球范围，但不包括欧盟、英国、大韩民国和美利坚合众国。再分发时须随附许可证副本和 NOTICE 文件。再分发还须满足许可证第 III 节的其他要求；商业使用须遵守第 IV 节的附加条款，其中年收入超过 2000 万美元的商业产品和服务须事先取得 MiniMax 的书面授权。使用这些权重及其输出时，须遵守许可证第 V 节的使用限制和附件 A 的可接受使用政策（Acceptable Use Policy）。
 
 ## 运行 VGA-35B
 
@@ -64,7 +64,7 @@ hf download MiniMaxAI/MiniMax-H3 --include 'FL2VA/*' \
 python examples/generate_observations.py vga_35b vga-35b-observations --windows 1
 wm-infer run --config vga_35b --weights checkpoints/vga_35b \
   --asset-dir assets/minimax-h3/FL2VA \
-  --dataset-type x2_gripper_h \
+  --dataset-type embodiment_0 \
   --instruction 'Place the cup on the tray' \
   --input vga-35b-observations/window-0.npz \
   --output vga-35b-output
@@ -72,7 +72,7 @@ wm-infer run --config vga_35b --weights checkpoints/vga_35b \
 
 每次调用根据一条指令和一份观测预测一个事件：该事件的视频，以及按开环方式执行的动作序列。
 
-`--dataset-type` 选择机型，必须是 `x2_gripper_h`、`x2ex_gripper_h` 或 `x2ex_gripper_g`。`--frames` 设置视频帧数，取值 13 到 158，默认 64；视频自编码器无法精确解码的值会向上取到下一个支持的长度。`--seed` 设置视频噪声的种子，默认 1；`--action-seed` 设置动作采样器的种子，默认 2。
+`--dataset-type` 选择机型，必须是 `embodiment_0`、`embodiment_1` 或 `embodiment_2`。`--frames` 设置视频帧数，取值 13 到 158，默认 64；视频自编码器无法精确解码的值会向上取到下一个支持的长度。`--seed` 设置采样噪声（视频、音频和 C 块）的种子，默认 1；`--action-seed` 设置动作采样器的种子，默认 2。`--frames` 和 `--action-seed` 会在 `wm-infer run --config vga_35b --help` 中列出。
 
 传入多个 `--input` 文件时，每个文件单独预测，互不影响，结果依次写入输出目录下的 `window-0000/`、`window-0001/` 等子目录。
 
@@ -80,17 +80,17 @@ wm-infer run --config vga_35b --weights checkpoints/vga_35b \
 
 每次预测需要一条指令，以及同一时刻采集的图像和手臂数据。`views` 按正面、左腕、右腕的顺序保存三张 RGB `uint8` 图像。三张图会拼成一张 576 × 512 的拼图：正面画面（384 × 512）在上，两路腕部画面（各 192 × 256）在下方并排；尺寸不同的图像会缩放到对应位置的大小。
 
-`state` 的前 10 个值对应左臂，后 10 个值对应右臂。每条手臂依次填入 XYZ 位置（米）、旋转矩阵前两行的六个数，以及按权重约定单位记录的夹爪读数。预测动作相对于该位姿计算。
+`state` 的前 10 个值对应左臂，后 10 个值对应右臂。每条手臂依次填入 XYZ 位置（米）、旋转矩阵前两行的六个数，以及按权重约定单位记录的夹爪读数。模型相对于该位姿预测动作，`action.npy` 再把它们换回 `state` 的坐标系。
 
-指令按训练文本的方式规范化：下划线换成空格，去掉开头的帧范围（如 `Frames 97-131:`）和 HTML 标签，`<Cup>`、`*Cup*`、`**Cup**` 这类标题标记去掉标记、保留文字，并去掉末尾的 `.`、`;`、`,` 和 `:`。为 `N/A` 或不含字母和数字、含 CJK 或全角字符、或提及帧号的指令会被拒绝。
+指令按训练文本的方式规范化：下划线换成空格，去掉开头的帧范围（如 `Frames 10-40:`）和 HTML 标签，`<Cup>`、`*Cup*`、`**Cup**` 这类标题标记去掉标记、保留文字，并去掉末尾的 `.`、`;`、`,` 和 `:`。为 `N/A` 或不含字母和数字、含 CJK 或全角字符、或提及帧号的指令会被拒绝。
 
-输出目录包含 `action.npy`、`normalized_action.npy`、`local_action.npy` 和 `video.npy`。`action.npy` 保存双臂的目标位姿，与输入 `state` 处于同一坐标系，每个动作步占一行，形状为 `[2 × (frames − 1), 20]`，其中 frames 是取整后的帧数。默认 64 帧时为 126 行。
+输出目录包含 `action.npy`、`normalized_action.npy`、`local_action.npy` 和 `video.npy`，三个动作文件均为 float32。`action.npy` 保存双臂的目标位姿，与输入 `state` 处于同一坐标系，每个动作步占一行，形状为 `[2 × (frames − 1), 20]`，其中 frames 是取整后的帧数。默认 64 帧时为 126 行。
 
 `normalized_action.npy` 是裁剪到 [-1, 1] 的模型输出，`local_action.npy` 是数值换算后、相对于 `state` 中位姿的同一输出。`video.npy` 保存预测的帧，为 `uint8` RGB 图像，形状为 `[frames, 576, 512, 3]`。
 
 ### 动作的数值换算
 
-`action_stats.json` 保存每个机型的数值换算参数。`--dataset-type` 选择其中一组，且必须指定。每组给出模型使用的机型编号 `id`，并对每个动作步、20 列中的每一列给出最小值 `min` 和范围 `delta`；模型在 [-1, 1] 内的输出线性映射到 `min` 到 `min + delta`。夹爪列中，`min` 为闭合读数，`min + delta` 为张开读数。使用 `--stats-file` 可读取其他统计文件。
+`action_stats.json` 保存每个机型的数值换算参数。`--dataset-type` 选择其中一组，且必须指定。每组给出模型使用的机型编号 `id`，并对每个动作步、20 列中的每一列给出最小值 `min` 和范围 `delta`；模型在 [-1, 1] 内的输出线性映射到 `min` 到 `min + delta`。使用 `--stats-file` 可读取其他统计文件。
 
 ## 在 Python 中预测
 
@@ -102,7 +102,7 @@ import numpy as np
 from wm_infer import create_pipeline
 
 with create_pipeline("vga_35b", weights="checkpoints/vga_35b", asset_dir="assets/minimax-h3/FL2VA",
-                     dataset_type="x2_gripper_h") as pipeline:
+                     dataset_type="embodiment_0") as pipeline:
     with np.load("vga-35b-observations/window-0.npz", allow_pickle=False) as observation:
         request = dict(observation)
     request["instruction"] = "Place the cup on the tray"
@@ -123,7 +123,7 @@ python -m pip install './wm-infer[fa4]'
 
 `scripts/train.sh` 使用 `$PYTHON` 运行；请把它设为训练环境的解释器，例如仓库 README 中的 `export PYTHON=.venv/bin/python`。
 
-按配方的打包大小，阶段 A（每个 pack 36,344 个 token）每张 GPU 由 PyTorch 保留的显存峰值约为 265 GiB（285 GB），阶段 B（每个 pack 65,000 个 token）约为 245 GiB（263 GB）。配方面向 288 GB 显存的 GPU（如 NVIDIA B300），每个节点 8 张。
+训练需要大显存 GPU。显存占用随配方中的 `max_tokens_per_pack` 变化，显存不足时可以调小。
 
 训练分两个阶段。阶段 A 使用 `configs/models/vga_35b/stage_a.yaml` 训练视频 LoRA。阶段 B 使用 `stage_b.yaml`，在阶段 A 导出的视频 LoRA 之上训练动作专家。先设置配方读取的变量，再启动阶段 A。`<asset-root>` 下放快照的 `FL2VA/` 目录、`silence_audio_latents.safetensors` 和 `action_stats.json`，后两者的格式与权重目录中的相同。按上文下载后，把 `checkpoints/vga_35b/` 中的 `silence_audio_latents.safetensors` 和 `action_stats.json` 复制到 `assets/minimax-h3/`，并以 `assets/minimax-h3` 作为 `<asset-root>`。清单中的视频路径相对于 `<video-root>`：
 
@@ -158,4 +158,6 @@ python -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --
 python -m wall_x.model.vga_35b.export --checkpoint <stage-b-checkpoint> --ema --out <my-weights-dir>
 ```
 
-事件清单的每一行描述一个训练事件，字段见 `wall_x/data/backends/vga_35b/build.py` 的文档字符串。其中 `skip` 是片段在保留帧中的取帧间隔，`text_tokens` 是打包成本中的文本部分。阶段 B 的行还给出 `embodiment`（取 `x2_gripper_h`、`x2ex_gripper_h`、`x2ex_gripper_g` 或 `umi`）、`actions` 和 `gripper_range`。配方的 `sources` 列出清单，每个清单带有采样权重。
+未指定 `--sigma-star-seed` 时，阶段 B 导出的 `config.yaml` 中 `sigma_star_seed` 为 0；发布的权重使用另一个值，见其 `config.yaml`。
+
+事件清单的每一行描述一个训练事件，字段见 `wall_x/data/backends/vga_35b/build.py` 的文档字符串。其中 `skip` 是片段在保留帧中的取帧间隔，`text_tokens` 是打包成本中的文本部分。阶段 B 的行还给出 `embodiment`（取 `embodiment_0`、`embodiment_1`、`embodiment_2` 或 `embodiment_3`）、`actions` 和 `gripper_range`。训练时每只手的夹爪读数按 `gripper_range` 中该手的 `[lo, hi]` 映射到 [-1, 1]，所以推理所用 `action_stats.json` 中的夹爪列（从 0 计数，左手为第 9 列，右手为第 19 列）的 `min` 须等于该手的 `lo`，`delta` 须等于该手的 `hi - lo`。配方的 `sources` 列出清单，每个清单带有采样权重。

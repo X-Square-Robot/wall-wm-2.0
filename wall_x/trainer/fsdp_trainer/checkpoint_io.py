@@ -284,6 +284,9 @@ def save_checkpoint(
     of these prefixes are excluded from the saved file. This is used for
     frozen-by-design submodules that should not be duplicated in every
     checkpoint. Loaders already use ``strict=False``.
+
+    ``save_trainable_only``: FSDP2 only; leaves out the frozen parameters.
+    The DMuon and DDP paths ignore it.
     """
     log_fn = log_fn or _noop_log
     # Rank 0 creates the directory, the other ranks wait until they can see it.
@@ -1278,7 +1281,9 @@ def _save_fsdp2_full_state_dict(
     ``set_state_dict`` with ``broadcast_from_rank0=True`` re-shards from
     rank 0's copy to whatever mesh the new run has.
     """
-    options = StateDictOptions(full_state_dict=True, cpu_offload=True, ignore_frozen_params=save_trainable_only)
+    options = StateDictOptions(
+        full_state_dict=True, cpu_offload=True, ignore_frozen_params=save_trainable_only
+    )
     model_sd, optim_sd = get_state_dict(model, optimizer, options=options)
 
     ema_sd = None

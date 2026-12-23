@@ -5,13 +5,13 @@ Action block i is resized from video block i of ``W + strength * B @ A``
 init and the output head and embodiment table start at zero.
 """
 
-import hashlib
 import math
 
 import torch
 from safetensors import safe_open
 
 from wall_x.model.vap.runtime.initialization import resize_matrix, resize_vector
+from wall_x.model.vga_35b.batch import seed64
 from wm_infer.models.vga_35b.loading import is_action
 
 INIT_VERSION = "vap_warmstart_from_video_v1"
@@ -19,8 +19,7 @@ ADAPTED = (".attn.qkv_proj.weight", ".attn.out_proj.weight", ".mlp.fc1.weight", 
 
 
 def _linear_init(name, shape, fan_in, seed):
-    digest = hashlib.sha256(f"{INIT_VERSION}|{int(seed)}|{name}".encode()).digest()
-    g = torch.Generator("cpu").manual_seed(int.from_bytes(digest[:8], "big") & ((1 << 63) - 1))
+    g = torch.Generator("cpu").manual_seed(seed64(f"{INIT_VERSION}|{int(seed)}|{name}", "big"))
     return (torch.rand(tuple(shape), generator=g, dtype=torch.float32) * 2.0 - 1.0) * (1.0 / math.sqrt(fan_in))
 
 

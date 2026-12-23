@@ -13,14 +13,15 @@ from functools import partial
 import torch
 
 from wall_x.model.vap.runtime.loss import sample_shifted_sigma
+from wm_infer.models.vga_35b.model import H3Spec
 from wm_infer.models.vga_35b.packing import ActionInput, EventInput, action_positions, audio_latents_of
-from wm_infer.models.vga_35b.sampler import C_TIME
+from wm_infer.models.vga_35b.processing import EMBODIMENTS
+from wm_infer.models.vga_35b.sampler import C_TIME, renoise
 
 AUDIO_SHIFT = 3.0
-ACTION_DIM = 20
+ACTION_DIM = H3Spec.action_dim
 PLACEHOLDER_EMBODIMENT = 1
-# UMI actions average the loss over their valid elements only.
-MASKED_EMBODIMENT = 3
+MASKED_EMBODIMENT = EMBODIMENTS.index("embodiment_3")
 
 
 def event_digest(identity):
@@ -34,9 +35,13 @@ def event_digest(identity):
     return hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
 
 
+def seed64(message, byteorder):
+    """Non-negative 63-bit seed from the first 8 bytes of sha256(``message``)."""
+    return int.from_bytes(hashlib.sha256(message.encode()).digest()[:8], byteorder) & ((1 << 63) - 1)
+
+
 def stream_seed(version, stream, run_seed, step, digest):
-    message = f"{version}|{stream}|run_seed={int(run_seed)}|step={int(step)}|{digest}"
-    return int.from_bytes(hashlib.sha256(message.encode()).digest()[:8], "big") & ((1 << 63) - 1)
+    return seed64(f"{version}|{stream}|run_seed={int(run_seed)}|step={int(step)}|{digest}", "big")
 
 
 def text_dropped(seed, step, digest, p):
@@ -80,7 +85,6 @@ def _action(a, text_len, skip, seeds, shift, device):
 
 
 def _supervised(a):
-    """UMI events need one valid element; other events need every required element valid."""
     need = a["valid"][:, a["dof_mask"] > 0]
     return bool(need.any() if int(a["embodiment"]) == MASKED_EMBODIMENT else need.all())
 
@@ -126,20 +130,20 @@ def prepare(batch, encoders, cfg, run_seed, step):
                            dtype=torch.float64)
             low, high = (float(v) for v in cfg.video_sigma)
             video_t = 1.0 - (low + float(u) * (high - low))
-            x_t = video_t * x0 + (1.0 - video_t) * noise
+            x_t = renoise(x0, noise, video_t)
         else:
             _, video_t = shifted_sigma(seeds("prefix_history_sampler_v1", "timestep"), float(cfg.shift))
             t = torch.tensor(video_t, dtype=torch.float32, device=device)
-            x_t = t * x0 + (1.0 - t) * noise
+            x_t = renoise(x0, noise, t)
             out.video_targets.append((noise - x0).contiguous())
 
         silence = encoders.silence[audio_latents_of(video.shape[0])].to(device, torch.float32)
         _, audio_t = shifted_sigma(seeds("fl2va_sampler_v1", "audio_timestep"), AUDIO_SHIFT)
         t = torch.tensor(audio_t, dtype=torch.float32, device=device)
-        audio = (t * silence + (1.0 - t) * _randn(silence.shape, seeds("fl2va_sampler_v1", "audio_noise"), device))
+        audio = renoise(silence, _randn(silence.shape, seeds("fl2va_sampler_v1", "audio_noise"), device), t)
         c_noise = _randn(c_clean.shape, seeds("fl2va_sampler_v1", "c_noise"), device)
         ts = torch.tensor(C_TIME, dtype=torch.float32, device=device)
-        out.events.append(EventInput(text=hidden, text_tags=tags, c_latent=ts * c_clean + (1.0 - ts) * c_noise,
+        out.events.append(EventInput(text=hidden, text_tags=tags, c_latent=renoise(c_clean, c_noise, ts),
                                      c_t=C_TIME, audio=audio.contiguous(), audio_t=audio_t,
                                      video=x_t.contiguous(), video_t=video_t))
 

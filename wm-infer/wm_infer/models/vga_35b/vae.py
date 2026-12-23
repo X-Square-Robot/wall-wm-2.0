@@ -7,6 +7,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from .model import apply_rope
 from .packing import latents_of
 
 TILE, TILE_OVERLAP = 256, 64
@@ -45,10 +46,6 @@ def _reflect_pad(x, left, right, top, bottom):
 
 class CausalConv3d(nn.Conv3d):
     """Reflect padding in space, causal zero padding in time."""
-
-    def __init__(self, in_channels, out_channels, kernel_size, stride=1, padding=0):
-        super().__init__(in_channels, out_channels, kernel_size, stride=stride, padding=padding,
-                         padding_mode="reflect")
 
     def forward(self, x):
         if self.padding[1] or self.padding[2]:
@@ -124,14 +121,6 @@ class Encoder(nn.Module):
         return self.conv_out(F.silu(self.norm_out(h)))
 
 
-def _apply_rope(x, rope):
-    cos, sin = (r.to(x.dtype) for r in rope)
-    rot = cos.shape[-1]
-    x_rot, x_pass = x[..., :rot], x[..., rot:]
-    x1, x2 = torch.chunk(x_rot, 2, dim=-1)
-    return torch.cat((x_rot * cos + torch.cat((-x2, x1), dim=-1) * sin, x_pass), dim=-1)
-
-
 class Attention(nn.Module):
     def __init__(self, heads, head_dim):
         super().__init__()
@@ -145,11 +134,10 @@ class Attention(nn.Module):
     def forward(self, x, rope):
         b, s, _ = x.shape
         q, k, v = torch.chunk(self.to_qkv(x).view(b, s, -1, 3 * self.head_dim), 3, dim=-1)
-        q, k = _apply_rope(self.norm_q(q), rope), _apply_rope(self.norm_k(k), rope)
+        q, k = apply_rope(self.norm_q(q), rope), apply_rope(self.norm_k(k), rope)
         if q.is_cuda:
             from flash_attn.cute import flash_attn_func
-            out = flash_attn_func(q, k, v, softmax_scale=None, causal=False, window_size=(-1, -1))
-            out = out[0] if isinstance(out, tuple) else out
+            out = flash_attn_func(q, k, v)[0]
         else:
             q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
             out = F.scaled_dot_product_attention(q, k, v).transpose(1, 2)
@@ -184,10 +172,9 @@ class TransformerBlock(nn.Module):
 
 
 def _rope(ids, dim=48, base=100.0):
-    """3-D RoPE over ``dim`` of the head channels; ``ids`` [B, N, 3] in [-1, 1]."""
+    """3-D RoPE angles [B, N, ``dim``] of the first ``dim`` head channels; ``ids`` [B, N, 3] in [-1, 1]."""
     inv_freq = 1 / base ** torch.arange(0, 1, 2 * 3 / dim, dtype=torch.float32, device=ids.device)
-    angles = (2.0 * torch.pi * ids[:, :, :, None] * inv_freq[None, None, None, :]).flatten(2, 3).tile(2).unsqueeze(2)
-    return torch.cos(angles), torch.sin(angles)
+    return (2.0 * torch.pi * ids[:, :, :, None] * inv_freq[None, None, None, :]).flatten(2, 3).tile(2)
 
 
 def _token_ids(t, h, w, device):
@@ -333,7 +320,7 @@ class H3VideoVAE(nn.Module):
         video = self._decode_clips(z.to(weight.dtype)).float()
         mean = tuple(-m / s for m, s in zip(PIXEL_MEAN, PIXEL_STD))
         video = _normalize(video, mean, tuple(1.0 / s for s in PIXEL_STD)).clamp(0, 1)
-        video = (video * 255.0).clip(0, 255).to(torch.uint8)
+        video = (video * 255.0).to(torch.uint8)
         return video[0].permute(1, 2, 3, 0).cpu()
 
     def _decode_clips(self, z):

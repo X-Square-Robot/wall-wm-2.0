@@ -83,7 +83,7 @@ Wan 视频 DiT 与 Action Tower 同步去噪，以 rolling history、视频计�
 | 动作 Expert | **1024 width** · 30 层 · 24 heads | **1024 width · 4096 FFN** · 30 层 · 24 heads | **1536 width · 7168 FFN** · 30 层 · 24 heads | **1024 width · 2731 FFN** · 50 层 · 56 heads |
 | 跨模态方式 | Text / Memory / I / A / V 同一 joint sequence | 按 task role 混合 Video / Action K/V | Action Tower 逐层读取视频 K/V | 动作第 i 层读取视频第 i 层 K/V；视频不读取动作 |
 | 轨迹组织 | `[Text; Memory; I; A0; V0; A1; V1]` | `ti2a / ti2va / ti2v / tia2v / tiv2a` | 当前视频 + rolling history + 4 个动作 chunks | 一个事件：关键帧 + 视频 + 视频时间轴上的 2(F − 1) 个动作槽 |
-| 动作输出 | 当前生产模板：64 × 20；每次推理返回 32 × 20 | 固定 32 × 26 | 128 × 20，按 4 × 32 组织；每次调用返回 32 × 20 | 每次调用一个事件：2(F − 1) × 20；默认 64 帧为 126 × 20，最多 314 × 20 |
+| 动作输出 | 当前生产模板：64 × 20；每次推理返回 32 × 20 | 固定 32 × 26 | 128 × 20，按 4 × 32 组织；每次调用返回 32 × 20 | 每次调用一个事件：2(F − 1) × 20，F 为视频帧数（向上取到支持的长度）；默认 64 帧为 126 × 20，最多 314 × 20 |
 | 历史机制 | 可选 prefix Memory / I | 5 帧 history · interval 32 · 独立 KV cache | 17 帧 latent rolling history · stride 2 | 无，每次调用是独立事件 |
 | 多相机方式 | 多视角 token + 显式 `view_ids` | 模型就绪的 NPZ 视频输入 | 三相机拼成单个 384 × 320 mosaic | 三相机拼成单个 576 × 512 mosaic |
 | 默认优化器 | DMuon + AdamW | AdamW | AdamW | AdamW（阶段 A 视频 LoRA，阶段 B 动作专家） |
@@ -273,7 +273,7 @@ VGA 的视频和动作各去噪 20 步。每次返回 32 步动作，默认调�
 
 ## 🎬 VGA-35B：把视频先验扩展到 33B 开放权重基础模型
 
-VGA-35B 把 VGA 中“动作专家逐层读取视频模型 K/V”的做法用到 MiniMax-H3 上。MiniMax-H3 是 33B 开放权重的基础模型。VGA-35B 每次调用预测一个完整事件，视频 LoRA 和动作专家分两个阶段训练。
+VGA-35B 把 VGA 中“动作专家逐层读取视频模型 K/V”的做法用到 MiniMax-H3 上。MiniMax-H3 是 33B 开放权重的基础模型。VGA-35B 每次调用预测一个完整事件，视频 LoRA 和动作专家分两个阶段训练。参数口径：35B = 33B video foundation (MiniMax-H3) + 2B action expert。
 
 - **更大的视频先验**：视频分支运行在 MiniMax-H3 FL2VA 的 transformer 上，并训练 LoRA 适配器。动作专家是叠加在其上的独立模块。
 - **Qwen3-VL-32B 文本条件**：指令由 Qwen3-VL-32B 编码，它是 MiniMax-H3 FL2VA 快照的一部分。
@@ -330,6 +330,7 @@ export SAVE_PATH=/path/to/new-run
 | `RUN_ROOT` / `SAVE_PATH` | 配置缓存与本次训练的新输出目录 |
 | `UNI_ASSETS` / `UNI_MANIFEST` / `UNI_OUTPUT` | uni 正式 recipe 的资产、NPZ manifest 与输出 |
 | `VAP_DATA_CONFIG` / `VAP_ACTION_STATS` / `VAP_TEXT_FEATURE_CACHE_PATH` / `VAP_OUTPUT` | VAP 正式模板所需数据、统计、Qwen cache 与输出 |
+| `VGA_35B_ASSETS` / `VGA_35B_MANIFEST` / `VGA_35B_VIDEOS` / `VGA_35B_OUTPUT` / `VGA_35B_STAGE_A` | VGA-35B recipe 的资产、事件清单、视频根目录、输出与阶段 A 导出 |
 
 配置中的 `${NAME}` 会展开为环境变量；未定义变量会立即报错，不会回退到私有默认路径。
 
@@ -541,7 +542,7 @@ WALL-WM-2.0/
 - VGA 生产 recipe 的外部资源包需由使用者提供并确认许可；当前不能将私有生产数据配方宣称为一键公开复现。
 - VAP joint-v2 与 legacy VAP / hybrid-v1 不是同架构精确恢复关系；同版本 checkpoint 也需通过 optimizer、RNG、数据顺序与 world-size 检查。
 - 默认各模型公开路径不依赖未随仓提供的 JAX / MXFP8、私有存储 SDK 或未公开 tokenizer。可选集成和历史分支只作为参考源码保留，**不在公开验证范围内**；它们可能依赖外部或私有组件，不保证可安装、数值等价或性能已验证。
-- VGA-35B 权重和 MiniMax-H3 FL2VA 文件适用 MiniMax H3 Community License Agreement，该许可证仅在其适用地域内有效，详见 [VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md#许可)。
+- VGA-35B 权重和 MiniMax-H3 FL2VA 文件适用 MiniMax H3 Community License Agreement，FL2VA 文件中的文本编码器 Qwen3-VL-32B 除外，它适用 Apache 2.0 许可证；该许可证仅在其适用地域内有效，详见 [VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md#许可)。
 - 真机部署前应独立验证 action statistics、physical units、相机顺序、历史长度、chunk / stride、位姿锚点与执行安全约束。
 
 ## 🤝 贡献

@@ -44,7 +44,5 @@ class VGA35BEventsDataConfig(DataConfig):
     prefetch_factor: int = 2
 
     def __post_init__(self):
-        if not self.sources:
-            raise ValueError("data.sources is required for vga_35b_events")
         if not 1 <= self.max_events_per_pack <= 16:
             raise ValueError("data.max_events_per_pack must be between 1 and 16")

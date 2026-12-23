@@ -21,8 +21,9 @@ The full Apache License 2.0 text is provided in `../LICENSE`.
   text is in `../third_party/diffsynth-studio/LICENSE`.
 - VGA-35B runs on MiniMax-H3 FL2VA files, which users download separately, and
   its published weights are a Model Derivative of MiniMax-H3. Both are licensed
-  under the MiniMax H3 Community License Agreement, which applies only within its
-  Applicable Territory; see `../wm-infer/docs/vga-35b.md`.
+  under the MiniMax H3 Community License Agreement, except the Qwen3-VL-32B text
+  encoder in the FL2VA files, which is licensed under Apache 2.0. The agreement
+  applies only within its Applicable Territory; see `../wm-infer/docs/vga-35b.md`.
 
 ## Historical MIT notice
 

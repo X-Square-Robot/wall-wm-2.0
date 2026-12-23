@@ -5,8 +5,6 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import yaml
-
 from .api import create_pipeline
 from .config import OPTIMIZATION_FIELDS, PATH_FIELDS, read_config, relative_paths
 
@@ -17,7 +15,7 @@ def _vga_35b(argv):
     pre.add_argument("--config")
     try:
         return read_config(pre.parse_known_args(argv)[0].config).model_type == "vga_35b"
-    except (argparse.ArgumentError, OSError, TypeError, ValueError, yaml.YAMLError):  # the full parse reports errors
+    except Exception:  # the full parse reports errors
         return False
 
 

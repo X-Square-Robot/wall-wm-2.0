@@ -10,6 +10,9 @@ import pytest
 import torch
 import yaml
 
+pytest.importorskip("torchvision")
+pytest.importorskip("wm_infer.models.vga_35b")
+
 from wm_infer import cli, create_pipeline
 from wm_infer.models.vga_35b import packing
 from wm_infer.models.vga_35b.model import H3Spec, VGA35BModel
@@ -23,7 +26,7 @@ def _write_stats(path):
     lo, delta = np.zeros((314, 20)), np.ones((314, 20))
     lo[:, [9, 19]], delta[:, [9, 19]] = -1.0, 4.0
     groups = {name: {"id": i, "min": lo.tolist(), "delta": delta.tolist()}
-              for i, name in enumerate(("x2_gripper_h", "x2ex_gripper_h", "x2ex_gripper_g", "umi"))}
+              for i, name in enumerate(("embodiment_0", "embodiment_1", "embodiment_2", "embodiment_3"))}
     path.write_text(json.dumps({"slots": 314, "embodiments": groups}))
 
 
@@ -40,7 +43,7 @@ def test_mosaic_tiles_views_without_resizing_matching_sizes():
 
 
 def test_clean_instruction():
-    assert clean_instruction("Frames 97-131: pick_up  the <b>cup</b>.") == "Pick up the cup"
+    assert clean_instruction("Frames 10-40: pick_up  the <b>cup</b>.") == "Pick up the cup"
     assert clean_instruction("Place block <A> on block <B>;") == "Place block A on block B"
     for text in ("", "N/A", "...", "pick up frame 12", "pick up the \uff43\uff55\uff50"):
         with pytest.raises(ValueError):
@@ -49,9 +52,9 @@ def test_clean_instruction():
 
 def test_action_stats_decode(tmp_path):
     _write_stats(tmp_path / "action_stats.json")
-    with pytest.raises(ValueError):
-        ActionStats.load(tmp_path / "action_stats.json", "umi")
-    stats = ActionStats.load(tmp_path / "action_stats.json", "x2ex_gripper_g")
+    with pytest.raises(ValueError, match="dataset_type"):
+        ActionStats.load(tmp_path / "action_stats.json", "embodiment_3")
+    stats = ActionStats.load(tmp_path / "action_stats.json", "embodiment_2")
     assert stats.embodiment == 2
     y = np.zeros((6, 20), np.float32)
     y[:, 3:9] = y[:, 13:19] = [1, -1, -1, -1, 1, -1]      # identity rotation
@@ -108,7 +111,7 @@ def test_pipeline_runs_one_event(tmp_path, monkeypatch, deterministic_state):
     (tmp_path / "config.yaml").write_text(yaml.safe_dump(dict(lora_strength=0.7, sampling=sampling)))
     _write_stats(tmp_path / "action_stats.json")
     with create_pipeline("vga_35b", weights=tmp_path, asset_dir=tmp_path, device="cpu", frames=14,
-                         video_steps=2, steps=3, dataset_type="x2ex_gripper_g") as pipe:
+                         video_steps=2, steps=3, dataset_type="embodiment_2") as pipe:
         assert pipe.new_session() is None and torch.are_deterministic_algorithms_enabled()
         request = dict(views=np.zeros((3, 240, 320, 3), np.uint8), state=STATE, instruction="Pick up the cup.")
         first, second = pipe.predict(request), pipe.predict(request)

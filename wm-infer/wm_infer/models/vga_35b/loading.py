@@ -6,16 +6,13 @@ import json
 import re
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import torch
 from safetensors import safe_open
 
-from .model import FP32_MODULES, H3Spec, LoRALinear, VGA35BModel, inject_lora, set_lora_scale
+from .model import FP32_MODULES, H3Spec, VGA35BModel, inject_lora, set_lora_scale
 from .text import TEXT_LAYERS, H3TextEncoder
-
-if TYPE_CHECKING:
-    from .vae import H3VideoVAE
+from .vae import H3VideoVAE
 
 _BLOCK = re.compile(r"^blocks\.(\d+)\.")
 
@@ -24,12 +21,13 @@ def is_action(name):
     return name.startswith("action_") or ".action." in name
 
 
-def _tensors(folder: Path, device="cpu"):
+def _tensors(folder: Path, device="cpu", keep=None):
     files = sorted(set(json.loads((folder / "model.safetensors.index.json").read_text())["weight_map"].values()))
     for file in files:
         with safe_open(folder / file, framework="pt", device=str(device)) as source:
             for key in source.keys():
-                yield key, source.get_tensor(key)
+                if keep is None or keep(key):
+                    yield key, source.get_tensor(key)
 
 
 def base_tensors(asset_dir: Path):
@@ -41,7 +39,10 @@ def base_tensors(asset_dir: Path):
 
 @contextmanager
 def _parameters_on_meta():
-    """Create parameters on the meta device while buffers stay real."""
+    """Move each parameter to the meta device as it is registered, while buffers stay real.
+
+    Module constructors still allocate every parameter before it is replaced.
+    """
     register = torch.nn.Module.register_parameter
 
     def on_meta(module, name, param):
@@ -73,8 +74,6 @@ def load_base(asset_dir: Path, device, *, action_expert: bool,
     """``asset_dir`` is the FL2VA folder. The DiT is stored in bf16 except ``FP32_MODULES``."""
     from transformers import AutoProcessor, Qwen3VLConfig
 
-    from .vae import H3VideoVAE
-
     asset_dir = Path(asset_dir)
     with torch.device("meta"):
         model = VGA35BModel(H3Spec(), action_expert=action_expert).to(torch.bfloat16)
@@ -92,8 +91,7 @@ def load_base(asset_dir: Path, device, *, action_expert: bool,
     processor = AutoProcessor.from_pretrained(asset_dir / "processor", local_files_only=True)
     with _parameters_on_meta():
         text = H3TextEncoder(Qwen3VLConfig.from_pretrained(asset_dir / "text_encoder"), processor)
-    state = {key: tensor.to(torch.bfloat16) for key, tensor in _tensors(asset_dir / "text_encoder", device)
-             if _text_key(key)}
+    state = {key: tensor.to(torch.bfloat16) for key, tensor in _tensors(asset_dir / "text_encoder", device, _text_key)}
     # The whole text encoder runs in bf16, including the rotary ``inv_freq`` buffer.
     text = _assign(text, state, device)
 
@@ -127,11 +125,10 @@ def _copy(model, path, names):
 
 
 def load_lora(model: VGA35BModel, path: Path, scale: float) -> None:
-    """Load bypass adapters (injected here when absent); ``scale`` multiplies every B @ A."""
-    if not any(isinstance(m, LoRALinear) for m in model.modules()):
-        with safe_open(path, framework="pt", device="cpu") as source:
-            rank = source.get_slice(next(k for k in source.keys() if k.endswith(".lora_A"))).get_shape()[0]
-        inject_lora(model, rank, rank)
+    """Inject bypass adapters and load them; ``scale`` multiplies every B @ A."""
+    with safe_open(path, framework="pt", device="cpu") as source:
+        rank = source.get_slice(next(k for k in source.keys() if k.endswith(".lora_A"))).get_shape()[0]
+    inject_lora(model, rank)
     _copy(model, path, [n for n, _ in model.named_parameters() if ".lora_" in n])
     set_lora_scale(model, scale)
 

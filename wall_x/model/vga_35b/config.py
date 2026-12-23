@@ -43,5 +43,3 @@ class VGA35BModelConfig(ModelConfig):
     def __post_init__(self):
         if self.stage not in STAGES:
             raise ValueError(f"model.stage must be one of {STAGES}")
-        if self.stage == "action_expert" and not self.video_lora_path:
-            raise ValueError("model.video_lora_path is required for the action_expert stage")

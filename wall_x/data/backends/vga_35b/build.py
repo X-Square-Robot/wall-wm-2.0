@@ -3,11 +3,11 @@
 Each manifest line is one event: ``uid``, ``group``, ``topic``, ``episode_type``, ``cameras``
 (``[{raw, view, video}]``), ``kept_frames`` (ascending kept frames of ``event_bounds``),
 ``event_bounds`` ([start, end)), ``skip`` (the clip takes every ``skip``-th kept frame),
-``av_sync_lag``, ``text_pool`` (cleaned captions, original first), ``original_in_pool`` and
+``av_sync_lag``, ``text_pool`` (cleaned captions, original first) and
 ``text_tokens`` (the text part of the event's packing cost).
 Stage B rows add ``embodiment``, ``actions`` (npz with ``master_{left,right}_{pos,euler,gripper}``
 and ``follow_{left,right}_{pos,euler}``, NaN for invalid elements) and ``gripper_range``
-(``{left: [closed, open], right: [...]}``).
+(``{left: [lo, hi], right: [...]}``).
 
 A training step consumes one pack per rank.  Pack ``p`` is drawn from a generator seeded by
 (seed, p), so a checkpoint only needs the number of consumed steps.  Rank ``r`` takes packs
@@ -52,7 +52,7 @@ class VGA35BEventDataset:
         self.stats = load_action_stats(data.slot_stats) if cfg.model.stage == "action_expert" else None
         self.consumed = 0
         if dataset_state is not None:
-            if int(dataset_state["world_size"]) != self.world_size:
+            if int(dataset_state.get("world_size", self.world_size)) != self.world_size:
                 raise ValueError("vga_35b_events dataset resume requires the same world size")
             self.consumed = int(dataset_state["train_sampler"]["consumed"])
         self._train_dataloader = None
@@ -97,13 +97,12 @@ class VGA35BEventDataset:
             cost = event_tokens(len(indices), int(row["text_tokens"]))
             if plans and tokens + cost > self.max_tokens:
                 break
-            text, pick = draw_text(row["text_pool"], row["original_in_pool"], rng, cropped, blank_p)
+            text = draw_text(row["text_pool"], rng, cropped, blank_p)
             tokens += cost
             plan = {
                 "indices": indices,
                 "n_real": n_real,
                 "text": text,
-                "pick": pick,
                 "tagged_idx": pack_index * self.max_events + len(plans),
             }
             plans.append((row, plan))
@@ -160,8 +159,6 @@ class VGA35BEventLoader:
 def build(cfg, *, rank, world_size, dataset_state=None):
     """Return (dataset, train loader, steps per rank) for ``model_type: vga_35b`` with
     ``data.dataset_type: vga_35b_events``."""
-    if cfg.model_type != "vga_35b" or cfg.data.dataset_type != "vga_35b_events":
-        raise ValueError("vga_35b_events requires model_type vga_35b and data.dataset_type vga_35b_events")
     dataset = VGA35BEventDataset(cfg, rank=rank, world_size=world_size, dataset_state=dataset_state)
     total_steps = cfg.hyperparams.scheduler.num_training_steps * cfg.hyperparams.gradient_accumulation_steps
     loader = VGA35BEventLoader(

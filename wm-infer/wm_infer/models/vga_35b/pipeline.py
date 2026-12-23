@@ -54,7 +54,7 @@ class Pipeline:
             action_steps=self.config.steps, seed=request.get("seed", self.config.seed),
             action_seed=request.get("action_seed", self.config.action_seed), **self.sampling)
         output = self.stats.decode(normalized.cpu().numpy(), request["state"])
-        output["video"] = self.vae.decode(latents).cpu().numpy()
+        output["video"] = self.vae.decode(latents).numpy()
         output["latents"] = latents.cpu().numpy()
         return output
 

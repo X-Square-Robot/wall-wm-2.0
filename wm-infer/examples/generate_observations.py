@@ -68,7 +68,11 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("--height", type=int)
     parser.add_argument("--width", type=int)
-    parser.add_argument("--windows", type=int, help="number of successive VAP or VGA observations (default: 2)")
+    parser.add_argument(
+        "--windows",
+        type=int,
+        help="number of observations: successive VAP or VGA windows, or independent VGA-35B events (default: 2)",
+    )
     args = parser.parse_args()
     if args.family == "uni":
         if any(value is not None for value in (args.height, args.width, args.windows)):

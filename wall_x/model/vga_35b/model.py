@@ -1,6 +1,5 @@
 """VGA-35B training module: the shared DiT with its frozen encoders."""
 
-import hashlib
 import math
 from functools import partial
 from types import SimpleNamespace
@@ -9,6 +8,7 @@ import torch
 from torch import nn
 
 from wall_x.model.vga_35b.action_init import warm_start
+from wall_x.model.vga_35b.batch import seed64
 from wall_x.utils.checkpoint import maybe_checkpoint
 from wm_infer.models.vga_35b import loading
 from wm_infer.models.vga_35b.model import FP32_MODULES, LoRALinear, inject_lora
@@ -21,8 +21,7 @@ def init_lora(model, seed):
     for name, module in model.named_modules():
         if not isinstance(module, LoRALinear):
             continue
-        digest = hashlib.sha256(f"{int(seed)}|{name}".encode()).digest()
-        g = torch.Generator("cpu").manual_seed(int.from_bytes(digest[:8], "little") & ((1 << 63) - 1))
+        g = torch.Generator("cpu").manual_seed(seed64(f"{int(seed)}|{name}", "little"))
         bound = 1.0 / math.sqrt(module.in_features)
         for part in ("_q", "_k", "_v") if module.heads else ("",):
             a = getattr(module, f"lora_A{part}")
@@ -45,7 +44,7 @@ class VGA35BTrainModel(nn.Module):
         if action_stage:
             loading.load_lora(dit, cfg.video_lora_path, cfg.lora_strength)
         else:
-            inject_lora(dit, cfg.lora_rank, cfg.lora_rank)
+            inject_lora(dit, cfg.lora_rank)
         dit.requires_grad_(False)
         for name, param in dit.named_parameters():
             trainable = loading.is_action(name) if action_stage else ".lora_" in name

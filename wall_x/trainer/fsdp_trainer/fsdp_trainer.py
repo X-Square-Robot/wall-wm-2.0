@@ -1682,7 +1682,7 @@ class FSDPTrainer(DistributedTrainer):
         build this model's frozen inputs ahead of the step AND we train on
         CUDA. See ``frozen_input_prefetch.py``."""
         # `self.data_config` is the legacy X2RDataConfig and is None for the
-        # x2robot_v2/lerobot backends (load_x2r_data_config), so read the
+        # non-x2robot backends (load_x2r_data_config), so read the
         # flag off the typed TrainConfig's own data section.
         data_cfg = getattr(self.cfg, "data", None)
         if not bool(getattr(data_cfg, "prefetch_frozen_inputs", False)):

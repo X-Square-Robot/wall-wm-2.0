@@ -41,7 +41,7 @@ data:
   sources:
     - {manifest: "${VGA_35B_MANIFEST}", weight: 1.0}
   video_root: ${VGA_35B_VIDEOS}
-  max_tokens_per_pack: 36344  # stage A peaks at about 265 GiB per GPU with this pack size
+  max_tokens_per_pack: 36344  # memory use grows with this pack size
   max_events_per_pack: 16
   num_workers: 4
 hyperparams:

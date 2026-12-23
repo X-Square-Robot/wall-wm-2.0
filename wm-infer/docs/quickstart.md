@@ -160,7 +160,7 @@ Run `cat vga-sequence/window-*/run.json` to read each prediction's `replanned` f
 
 ## VGA-35B
 
-VGA-35B needs one CUDA GPU and the `vga_35b` and `fa4` extras. At the default 64 frames, a prediction peaks at about 144 GB of GPU memory (`nvidia-smi`). Download the weights from Hugging Face with `hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints`, and the MiniMax-H3 FL2VA assets as described in the [VGA-35B guide](vga-35b.md), which also runs one prediction. Both are licensed under the MiniMax H3 Community License Agreement.
+VGA-35B needs one CUDA GPU and the `vga_35b` and `fa4` extras. At the default 64 frames, a prediction peaks at about 144 GB of GPU memory (`nvidia-smi`). Download the weights from Hugging Face with `hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints`, and the MiniMax-H3 FL2VA assets as described in the [VGA-35B guide](vga-35b.md), which also runs one prediction. Both are licensed under the MiniMax H3 Community License Agreement, except the Qwen3-VL-32B text encoder in the FL2VA files, which is licensed under Apache 2.0; see the guide for details.
 
 ## Wan assets
 

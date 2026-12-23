@@ -6,7 +6,6 @@ end-effector-frame action slots normalized with the per-embodiment slot statisti
 """
 
 import bisect
-import json
 import math
 import os
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -14,13 +13,10 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import torch
 from wm_infer.models.vga_35b.packing import audio_latents_of, latents_of, legal_frames
-from wm_infer.models.vga_35b.processing import EMBODIMENTS, rot6d_to_matrix
+from wm_infer.models.vga_35b.processing import EMBODIMENTS, compose_mosaic, read_action_stats, rot6d_to_matrix
 from x2robot_dataset_v2.processors.action.wallx_rotation_kernels import euler_to_rotation_6d
 from x2robot_dataset_v2.readers.frame_decoder import X2RobotFrameDecoder
 
-# Columns of the 20-D action layout that are min-max normalized; the two gripper columns
-# (9 and 19) carry the open ratio 2 r - 1 instead.
-NORM_COLUMNS = np.array([True] * 9 + [False] + [True] * 9 + [False])
 GRIPPER_COLUMNS = (9, 19)
 TOKENS_PER_LATENT = 288  # 576 x 512 canvas: 18 x 16 DiT tokens per latent frame
 
@@ -100,29 +96,12 @@ def sample_clip(
     return sampled + [sampled[-1]] * (frames - n), n, False, 0.0
 
 
-def draw_text(pool: Sequence[str], original_in_pool: bool, rng, cropped: bool, blank_p: float):
-    """Uniform draw from the caption pool (original first); cropped events may be blanked."""
-    idx = rng.randrange(len(pool))
-    text = pool[idx]
-    pick = "orig" if original_in_pool and idx == 0 else "aug"
+def draw_text(pool: Sequence[str], rng, cropped: bool, blank_p: float):
+    """Uniform draw from the caption pool; cropped events may be blanked."""
+    text = pool[rng.randrange(len(pool))]
     if cropped and rng.random() < blank_p:
-        return "", "blank"
-    return text, pick
-
-
-def compose_mosaic(views: Mapping[str, np.ndarray], layout: Mapping[str, Any]) -> torch.Tensor:
-    """{view: [T, h, w, 3] uint8} -> [T, H, W, 3] uint8 canvas; each view is resized into its tile."""
-    from torchvision.transforms import InterpolationMode
-    from torchvision.transforms import functional as TF
-
-    height, width = layout["canvas"]
-    canvas = torch.empty((len(next(iter(views.values()))), height, width, 3), dtype=torch.uint8)
-    for view, (y, x, h, w) in layout["tiles"].items():
-        chunk = torch.from_numpy(np.ascontiguousarray(views[view])).permute(0, 3, 1, 2)
-        if chunk.shape[-2:] != (h, w):
-            chunk = TF.resize(chunk, [h, w], interpolation=InterpolationMode.BILINEAR, antialias=True)
-        canvas[:, y:y + h, x:x + w] = chunk.permute(0, 2, 3, 1)
-    return canvas
+        return ""
+    return text
 
 
 def euler_to_rot6d(e: np.ndarray) -> np.ndarray:
@@ -149,9 +128,8 @@ def action_slots(row: Mapping[str, Any], clip: Sequence[int], n_real: int, kept:
 
     Slot s targets the kept frame r + 1 + s (r = position of the clip start in ``kept``), read at
     action row frame + av_sync_lag.  Padded tail frames repeat the last real slot.  Position and
-    row-6D are expressed in the anchor end-effector frame, normalized per slot, and grippers
-    map the open ratio to 2 r - 1.  An event whose slots leave the action trajectory has no
-    targets (None).
+    row-6D are expressed in the anchor end-effector frame and normalized per slot.  An event whose
+    slots leave the action trajectory has no targets (None).
     """
     k, lag = int(row["skip"]), int(row["av_sync_lag"])
     if k != 2:
@@ -181,21 +159,17 @@ def action_slots(row: Mapping[str, Any], clip: Sequence[int], n_real: int, kept:
     finite = np.isfinite(raw)
     clean = np.where(finite, raw, 0.0)
     mn, de = stats["min"][:slots], stats["delta"][:slots]
-    norm = np.clip(np.where(NORM_COLUMNS, 2.0 * (clean - mn) / de - 1.0, clean), -1.0, 1.0)
+    norm = np.clip(2.0 * (clean - mn) / de - 1.0, -1.0, 1.0)
     norm[:, list(GRIPPER_COLUMNS)] = 2.0 * clean[:, list(GRIPPER_COLUMNS)] - 1.0
     return np.where(finite, norm, 0.0).astype(np.float32), finite
 
 
 def load_action_stats(path: str) -> Dict[str, Dict[str, np.ndarray]]:
-    """Per-embodiment slot statistics: {name: {"min", "delta"}} with arrays [slots, 20] (float64)."""
-    with open(path, encoding="utf-8") as f:
-        table = json.load(f)
-    if not all(np.all(np.asarray(entry["delta"]) > 0) for entry in table["embodiments"].values()):
+    """Per-embodiment slot statistics (``read_action_stats``) whose deltas are all positive."""
+    stats = read_action_stats(path)
+    if not all(np.all(entry["delta"] > 0) for entry in stats.values()):
         raise ValueError(f"{path}: every delta must be positive")
-    return {
-        name: {key: np.asarray(entry[key], dtype=np.float64) for key in ("min", "delta")}
-        for name, entry in table["embodiments"].items()
-    }
+    return stats
 
 
 def _layout_of(views: Sequence[str], layouts: Mapping[str, Mapping[str, Any]]) -> str:
@@ -229,11 +203,9 @@ def materialize(plan: Mapping[str, Any], row: Mapping[str, Any], *, decoder, vid
                 "dof_mask": torch.ones(slots[0].shape[1]),
                 "embodiment": EMBODIMENTS.index(row["embodiment"]),
             }
-    height, width = layout["canvas"]
     return {
         "video": video,
         "text": plan["text"],
-        "text_pick": plan["pick"],
         "identity": {
             "uid": row["uid"],
             "event_bounds": (indices[0], indices[-1] + 1),
@@ -244,8 +216,6 @@ def materialize(plan: Mapping[str, Any], row: Mapping[str, Any], *, decoder, vid
         "skip": int(row["skip"]),
         "episode_type": row["episode_type"],
         "layout": layout_name,
-        "canvas_hw": (height, width),
-        "tiles": {view: list(tile) for view, tile in layout["tiles"].items()},
         "topic": row["topic"],
         "camera_raw_names": [cam["raw"] for cam in row["cameras"]],
         "actions": actions,

@@ -1,9 +1,10 @@
-"""Export VGA-35B training checkpoints into an inference weights directory.
+"""Export VGA-35B training checkpoints.
 
-A ``video_lora`` checkpoint gives ``video_lora.safetensors`` (export it in fp32
-to initialize the ``action_expert`` stage). An ``action_expert`` checkpoint
-gives ``action_expert.safetensors``, ``config.yaml``, the silence latents and
-the action statistics. Export both stages into the same directory::
+A ``video_lora`` checkpoint gives ``video_lora.safetensors``. An ``action_expert``
+checkpoint gives ``action_expert.safetensors``, ``config.yaml``, the silence latents
+and the action statistics. The first command writes the fp32 video LoRA that
+initializes the ``action_expert`` stage; the other two export both stages into
+one inference weights directory::
 
     python -m wall_x.model.vga_35b.export --checkpoint <stage_a_step> --ema --dtype fp32 --out <stage_a_export>
     python -m wall_x.model.vga_35b.export --checkpoint <stage_a_step> --ema --out <weights>

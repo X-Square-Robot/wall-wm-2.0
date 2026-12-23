@@ -160,7 +160,7 @@ wm-infer run --config vga --weights checkpoints/vga \
 
 ## VGA-35B
 
-VGA-35B 需要一张 CUDA GPU，并需安装 `vga_35b` 和 `fa4` 依赖。默认 64 帧时，一次预测的显存峰值约为 144 GB（`nvidia-smi` 读数）。用 `hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints` 从 Hugging Face 下载权重，并按 [VGA-35B 推理指南](vga-35b.zh-CN.md)下载 MiniMax-H3 FL2VA 底座文件；该指南也包含一次预测的步骤。两者都适用 MiniMax H3 Community License Agreement。
+VGA-35B 需要一张 CUDA GPU，并需安装 `vga_35b` 和 `fa4` 依赖。默认 64 帧时，一次预测的显存峰值约为 144 GB（`nvidia-smi` 读数）。用 `hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints` 从 Hugging Face 下载权重，并按 [VGA-35B 推理指南](vga-35b.zh-CN.md)下载 MiniMax-H3 FL2VA 底座文件；该指南也包含一次预测的步骤。两者都适用 MiniMax H3 Community License Agreement，FL2VA 文件中的文本编码器 Qwen3-VL-32B 除外，它适用 Apache 2.0 许可证；详见指南。
 
 ## 下载 Wan 配套文件
 

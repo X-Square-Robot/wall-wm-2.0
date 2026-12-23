@@ -83,7 +83,7 @@ The Wan video DiT and Action Tower denoise synchronously, using rolling history,
 | Action Expert | **1024 width** · 30 layers · 24 heads | **1024 width · 4096 FFN** · 30 layers · 24 heads | **1536 width · 7168 FFN** · 30 layers · 24 heads | **1024 width · 2731 FFN** · 50 layers · 56 heads |
 | Cross-modal mechanism | Text / Memory / I / A / V in one joint sequence | Video / Action K/V mixed according to task roles | Action Tower reads video K/V layer by layer | Action block i reads the K/V of video block i; the video never reads actions |
 | Trajectory layout | `[Text; Memory; I; A0; V0; A1; V1]` | `ti2a / ti2va / ti2v / tia2v / tiv2a` | Current video + rolling history + 4 action chunks | One event: keyframe + video + 2(F − 1) action slots on the video time axis |
-| Action output | Current production template: 64 × 20; each inference call returns 32 × 20 | Fixed 32 × 26 | 128 × 20 organized as 4 × 32; each call returns 32 × 20 | One event per call: 2(F − 1) × 20; 126 × 20 at the default 64 frames, at most 314 × 20 |
+| Action output | Current production template: 64 × 20; each inference call returns 32 × 20 | Fixed 32 × 26 | 128 × 20 organized as 4 × 32; each call returns 32 × 20 | One event per call: 2(F − 1) × 20 for F video frames (rounded up to a supported length); 126 × 20 at the default 64 frames, at most 314 × 20 |
 | History mechanism | Optional prefix Memory / I | 5 history frames · interval 32 · independent KV cache | 17 latent rolling-history frames · stride 2 | None; each call is an independent event |
 | Multi-camera handling | Multi-view tokens + explicit `view_ids` | Model-ready NPZ video input | Three cameras combined into one 384 × 320 mosaic | Three cameras combined into one 576 × 512 mosaic |
 | Default optimizer | DMuon + AdamW | AdamW | AdamW | AdamW (stage A video LoRA, stage B action expert) |
@@ -274,7 +274,7 @@ VGA uses 20 video and 20 action denoising steps. Each prediction returns 32 acti
 
 ## 🎬 VGA-35B: Scaling the Video Prior to a 33B Open-Weight Foundation Model
 
-VGA-35B brings VGA's idea of an action expert that reads the video model's K/V layer by layer to MiniMax-H3, a 33B open-weight foundation model. It predicts one whole event per call and trains the video LoRA and the action expert in two stages.
+VGA-35B brings VGA's idea of an action expert that reads the video model's K/V layer by layer to MiniMax-H3, a 33B open-weight foundation model. It predicts one whole event per call and trains the video LoRA and the action expert in two stages. Parameter count: 35B = 33B video foundation (MiniMax-H3) + 2B action expert.
 
 - **A larger video prior**: The video branch runs on the MiniMax-H3 FL2VA transformer with trainable LoRA adapters. The action expert is a separate module on top of it.
 - **Qwen3-VL-32B text conditioning**: The instruction is encoded with Qwen3-VL-32B, which is part of the MiniMax-H3 FL2VA snapshot.
@@ -331,6 +331,7 @@ export SAVE_PATH=/path/to/new-run
 | `RUN_ROOT` / `SAVE_PATH` | Configuration cache and output directory for the new run |
 | `UNI_ASSETS` / `UNI_MANIFEST` / `UNI_OUTPUT` | Assets, NPZ manifest, and output for the uni production recipe |
 | `VAP_DATA_CONFIG` / `VAP_ACTION_STATS` / `VAP_TEXT_FEATURE_CACHE_PATH` / `VAP_OUTPUT` | Data, statistics, Qwen cache, and output required by the VAP production template |
+| `VGA_35B_ASSETS` / `VGA_35B_MANIFEST` / `VGA_35B_VIDEOS` / `VGA_35B_OUTPUT` / `VGA_35B_STAGE_A` | Assets, event manifest, video root, output, and stage A export for the VGA-35B recipes |
 
 `${NAME}` in configurations expands to an environment variable. Undefined variables raise an error immediately and never fall back to private default paths.
 
@@ -541,7 +542,7 @@ Tests cover model registration, masks / RoPE, history, losses, checkpoints, infe
 - Users must provide and confirm licensing for the external resource bundle required by the VGA production recipe. Private production-data recipes must not be presented as one-command public reproductions.
 - VAP joint-v2 and legacy VAP / hybrid-v1 are not exact same-architecture restore targets. Even same-version checkpoints require optimizer, RNG, data-order, and world-size checks.
 - The default public paths for all models do not depend on JAX / MXFP8, private storage SDKs, or unpublished tokenizers that are not shipped with the repository. Optional integrations and historical branches are retained as reference source only and are **not in the public validation scope**; they may require external or private dependencies and are not claimed to be installable, numerically equivalent, or performance-validated.
-- The VGA-35B weights and the MiniMax-H3 FL2VA files are licensed under the MiniMax H3 Community License Agreement, which applies only within its Applicable Territory; see the [VGA-35B guide](wm-infer/docs/vga-35b.md#license).
+- The VGA-35B weights and the MiniMax-H3 FL2VA files are licensed under the MiniMax H3 Community License Agreement, except the Qwen3-VL-32B text encoder in the FL2VA files, which is licensed under Apache 2.0. The agreement applies only within its Applicable Territory; see the [VGA-35B guide](wm-infer/docs/vga-35b.md#license).
 - Before on-robot deployment, independently validate action statistics, physical units, camera order, history length, chunk / stride, pose anchors, and execution safety constraints.
 
 ## 🤝 Contributing

@@ -94,6 +94,8 @@ class VGA35BAdapter(ModelAdapter):
             return {"total_loss": torch.stack(losses).sum() * (world / float(counts[0]))}
         _, out = model(prep.events, prep.actions)
         if not prep.action_targets:
+            # A zero loss over the output keeps the backward pass, and its collectives,
+            # in step with the other ranks.
             return {"total_loss": 0.0 * out.float().sum()}
         cu = prep.actions.cu_seqlens.tolist()
         losses = [action_mse(out[s:e], *target) for s, e, target in zip(cu[:-1], cu[1:], prep.action_targets)]

@@ -32,7 +32,6 @@ class H3TextEncoder(nn.Module):
         self.model = Qwen3VLModel(config)
         self.model.language_model.norm = nn.Identity()
         self.processor = processor
-        self.image_token_id = config.image_token_id
 
     def presentation(self, image: torch.Tensor, text: str):
         """-> (input ids, tags, pixel values, image grid); tag 0 marks the vision block, 1 text."""
@@ -56,10 +55,9 @@ class H3TextEncoder(nn.Module):
         ids, tags, pixels, grid = self.presentation(image, text)
         weight = self.model.language_model.embed_tokens.weight
         ids = ids[None].to(weight.device)
-        mm_types = (ids == self.image_token_id).to(torch.int32)
         with cudnn_attention():
             hidden = self.model(input_ids=ids, attention_mask=torch.ones_like(ids),
                                 pixel_values=pixels.to(weight.device, weight.dtype),
-                                image_grid_thw=grid.to(weight.device, torch.long), mm_token_type_ids=mm_types,
+                                image_grid_thw=grid.to(weight.device, torch.long),
                                 output_hidden_states=False, use_cache=False, return_dict=True).last_hidden_state[0]
         return hidden.to(weight.dtype), tags.to(weight.device)

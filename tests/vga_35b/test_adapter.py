@@ -10,6 +10,9 @@ import torch.nn.functional as F
 import yaml
 from safetensors.torch import load_file, save_file
 
+pytest.importorskip("torchvision")
+pytest.importorskip("wm_infer.models.vga_35b")
+
 from wall_x.config.loader import _build_train_config
 from wall_x.model.vga_35b import batch as vbatch
 from wall_x.model.vga_35b import export
@@ -89,8 +92,8 @@ def _event(frames, seed, text="pick up the cup", with_actions=False, embodiment=
     identity = {"uid": f"episode-{seed}", "event_bounds": [0, 4 * frames], "frame_indices": list(range(frames)),
                 "tagged_idx": 0, "group": "g0"}
     return {"video": torch.randint(0, 256, (frames, 64, 64, 3), generator=g, dtype=torch.uint8), "text": text,
-            "text_pick": "orig", "identity": identity, "skip": 2, "episode_type": "domain_a",
-            "layout": "triple_main_top", "canvas_hw": (64, 64), "tiles": {}, "topic": "robot/arm",
+            "identity": identity, "skip": 2, "episode_type": "domain_a",
+            "layout": "triple_main_top", "topic": "robot/arm",
             "camera_raw_names": ["main", "wrist"], "actions": actions}
 
 
@@ -132,7 +135,6 @@ def test_lora_init_is_seeded_by_module_name(base):
 
 
 def test_action_supervision_by_embodiment():
-    # UMI needs one valid element; the other embodiments need every required element.
     assert vbatch._supervised(_event(5, 0, with_actions=True)["actions"])
     actions = _event(5, 0, with_actions=True, embodiment=0)["actions"]
     assert not vbatch._supervised(actions)
@@ -142,7 +144,7 @@ def test_action_supervision_by_embodiment():
 
 def test_action_expert_step(base, tmp_path):
     source = _model()
-    inject_lora(source, 4, 4)
+    inject_lora(source, 4)
     lora = {n: torch.randn(p.shape) * 0.05 for n, p in source.named_parameters() if ".lora_" in n}
     save_file(lora, tmp_path / "video_lora.safetensors")
     adapter = _adapter(base, stage="action_expert", video_lora_path=str(tmp_path / "video_lora.safetensors"))
@@ -159,7 +161,7 @@ def test_action_expert_step(base, tmp_path):
     grads = {n: p for n, p in model.named_parameters() if p.grad is not None}
     assert set(grads) == action and all(p.dtype == torch.float32 for p in grads.values())
     assert head.weight.grad.abs().sum() > 0
-    # A non-UMI event with an invalid required element is not supervised.
+    # An embodiment_2 event with an invalid required element is not supervised.
     unsupervised = _event(5, 3, with_actions=True, embodiment=2)
     assert not vbatch.prepare({"events": [unsupervised]}, model.encoders, adapter.cfg.model, 0, 3).action_targets
     model.zero_grad(set_to_none=True)
@@ -250,7 +252,7 @@ def test_seed_streams_regression():
 
 def test_export(tmp_path):
     source = _model(action_expert=False)
-    inject_lora(source, 4, 4)
+    inject_lora(source, 4)
     names = [n for n, _ in source.named_parameters() if ".lora_" in n]
     state = {f"dit.{n}": torch.randn(p.shape) for n, p in source.named_parameters() if ".lora_" in n}
     state["dit.video_patch_proj.weight"] = torch.randn(SPEC.dim, 96)

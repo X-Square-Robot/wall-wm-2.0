@@ -56,10 +56,9 @@ def attention(q, k, v, cu_q, cu_k, max_q, max_k, scale):
     """Non-causal attention of every query segment over its key segment; q/k/v [rows, heads, head_dim]."""
     if q.is_cuda:
         from flash_attn.cute import flash_attn_varlen_func
-        out = flash_attn_varlen_func(q.contiguous(), k.contiguous(), v.contiguous(), cu_seqlens_q=cu_q,
-                                     cu_seqlens_k=cu_k, max_seqlen_q=max_q, max_seqlen_k=max_k,
-                                     softmax_scale=scale, causal=False, deterministic=True)
-        return out[0] if isinstance(out, tuple) else out
+        return flash_attn_varlen_func(q.contiguous(), k.contiguous(), v.contiguous(), cu_seqlens_q=cu_q,
+                                      cu_seqlens_k=cu_k, max_seqlen_q=max_q, max_seqlen_k=max_k,
+                                      softmax_scale=scale, deterministic=True)[0]
     out = torch.empty_like(q)
     bq, bk = cu_q.tolist(), cu_k.tolist()
     for qs, qe, ks, ke in zip(bq[:-1], bq[1:], bk[:-1], bk[1:]):
@@ -81,8 +80,8 @@ def rope_frequencies(positions, head_dim):
 def apply_rope(x, freqs):
     rot = freqs.shape[-1]
     x_rot, x_pass = x[..., :rot], x[..., rot:]
-    cos = torch.cos(freqs).to(x.dtype).unsqueeze(1)
-    sin = torch.sin(freqs).to(x.dtype).unsqueeze(1)
+    cos = torch.cos(freqs).to(x.dtype).unsqueeze(-2)
+    sin = torch.sin(freqs).to(x.dtype).unsqueeze(-2)
     x1, x2 = torch.chunk(x_rot, 2, dim=-1)
     x_rot = x_rot * cos + torch.cat((-x2, x1), dim=-1) * sin
     return torch.cat((x_rot, x_pass), dim=-1)
@@ -423,12 +422,12 @@ class LoRALinear(nn.Linear):
     ``h * 3 * D + p * D + d`` is head h, part p, channel d.
     """
 
-    def __init__(self, linear: nn.Linear, rank: int, alpha: float, heads: int | None = None):
+    def __init__(self, linear: nn.Linear, rank: int, heads: int | None = None):
         nn.Module.__init__(self)
         self.in_features, self.out_features = linear.in_features, linear.out_features
         self.weight, self.bias = linear.weight, linear.bias
-        self.rank, self.alpha, self.heads = rank, float(alpha), heads
-        self.scale = self.alpha / rank
+        self.heads = heads
+        self.scale = 1.0
         kw = dict(device=linear.weight.device, dtype=linear.weight.dtype)
         if heads is None:
             self.lora_A = nn.Parameter(torch.zeros(rank, self.in_features, **kw))
@@ -454,7 +453,7 @@ class LoRALinear(nn.Linear):
 LORA_TARGETS = ("attn.qkv_proj", "attn.out_proj", "mlp.fc1", "mlp.fc2")
 
 
-def inject_lora(model: VGA35BModel, rank: int, alpha: int) -> None:
+def inject_lora(model: VGA35BModel, rank: int) -> None:
     """Wrap the four Linears of every refiner and video block; adapters start at zero."""
     blocks = [f"token_refiner.blocks.{i}" for i in range(len(model.token_refiner.blocks))]
     blocks += [f"stages.{i}.video" for i in range(len(model.stages))]
@@ -463,10 +462,10 @@ def inject_lora(model: VGA35BModel, rank: int, alpha: int) -> None:
         parent, leaf = name.rsplit(".", 1)
         owner = model.get_submodule(parent)
         heads = owner.heads if leaf == "qkv_proj" else None
-        setattr(owner, leaf, LoRALinear(getattr(owner, leaf), rank, alpha, heads))
+        setattr(owner, leaf, LoRALinear(getattr(owner, leaf), rank, heads))
 
 
 def set_lora_scale(model: VGA35BModel, scale: float) -> None:
     for module in model.modules():
         if isinstance(module, LoRALinear):
-            module.scale = module.alpha / module.rank * scale
+            module.scale = float(scale)

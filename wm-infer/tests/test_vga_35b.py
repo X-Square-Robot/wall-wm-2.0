@@ -104,7 +104,7 @@ def test_lora_starts_at_the_base_output_and_scales():
     seq = packing.pack_events([_event(6, 3)], SPEC)
     with torch.no_grad():
         base = model.forward_video(seq)[0]
-        inject_lora(model, 4, 4)
+        inject_lora(model, 4)
         assert sum(isinstance(m, LoRALinear) for m in model.modules()) == (SPEC.layers + SPEC.refiner_layers) * 4
         assert torch.equal(model.forward_video(seq)[0], base)
         qkv = model.stages[0].video.attn.qkv_proj
@@ -122,7 +122,7 @@ def test_lora_starts_at_the_base_output_and_scales():
 
 def test_adapter_and_action_files_round_trip(tmp_path):
     source = _model()
-    inject_lora(source, 4, 4)
+    inject_lora(source, 4)
     for p in source.parameters():
         torch.nn.init.normal_(p)
     state = {n: p.detach().clone() for n, p in source.named_parameters()}
