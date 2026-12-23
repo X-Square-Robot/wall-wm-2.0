@@ -16,6 +16,13 @@ The full Apache License 2.0 text is provided in `../LICENSE`.
 - `wall_x/model/qact/qwen2_5/configuration_qwen2_5_vl.py` and
   `wall_x/model/qact/qwen2_5/modeling_qwen2_5_vl.py` include Qwen /
   Hugging Face derived code, licensed under Apache-2.0.
+- `wm-infer/wm_infer/models/vga_35b/` adapts code from DiffSynth-Studio (commit
+  208d3aba, Copyright 2023 Zhongjie Duan), licensed under Apache-2.0. The license
+  text is in `../third_party/diffsynth-studio/LICENSE`.
+- VGA-35B runs on MiniMax-H3 FL2VA files, which users download separately, and
+  its published weights are a Model Derivative of MiniMax-H3. Both are licensed
+  under the MiniMax H3 Community License Agreement, which applies only within its
+  Applicable Territory; see `../wm-infer/docs/vga-35b.md`.
 
 ## Historical MIT notice
 

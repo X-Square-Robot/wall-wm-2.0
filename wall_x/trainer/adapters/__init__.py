@@ -108,6 +108,7 @@ ADAPTER_SPECS = (
     AdapterSpec("wall_x.trainer.adapters.vga_model_adapter", "VGAAdapter", ("wan",), eager=True),
     AdapterSpec("wall_x.trainer.adapters.vap_model_adapter", "VAPAdapter", ("vap",), eager=True),
     AdapterSpec("wall_x.trainer.adapters.uni_model_adapter", "UniAdapter", ("uni",), eager=True),
+    AdapterSpec("wall_x.trainer.adapters.vga_35b_model_adapter", "VGA35BAdapter", ("vga_35b",), eager=True),
     AdapterSpec("wall_x.trainer.adapters.pi0_model_adapter", "PI0Adapter", ("pi0", "pi05"), True),
 )
 _ADAPTER_SPECS_BY_CLASS_NAME = {spec.class_name: spec for spec in ADAPTER_SPECS}

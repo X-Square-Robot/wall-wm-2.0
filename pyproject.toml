@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wall-wm-2.0"
 version = "0.1.0"
-description = "Unified VAP, uni and VGA video-action training infrastructure"
+description = "Unified VAP, uni, VGA and VGA-35B video-action training infrastructure"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = [
@@ -14,6 +14,7 @@ license-files = [
     "third_party/cameractrl/LICENSE",
     "third_party/pytorch/LICENSE",
     "third_party/fused-muon/LICENSE",
+    "third_party/diffsynth-studio/LICENSE",
 ]
 requires-python = ">=3.10"
 dependencies = [

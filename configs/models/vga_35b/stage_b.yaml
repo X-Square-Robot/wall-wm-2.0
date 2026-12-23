@@ -1,0 +1,78 @@
+# VGA-35B stage B: the action expert on the frozen video DiT with the stage A adapters.
+model_type: vga_35b
+task:
+  dof_config:
+    master_left_ee_cartesian_pos_relative: 3
+    master_left_ee_rotation_6D_relative: 6
+    master_left_gripper: 1
+    master_right_ee_cartesian_pos_relative: 3
+    master_right_ee_rotation_6D_relative: 6
+    master_right_gripper: 1
+  agent_pos_config:
+    follow_left_ee_cartesian_pos: 3
+    follow_left_ee_rotation_6D: 6
+    follow_left_gripper: 1
+    follow_right_ee_cartesian_pos: 3
+    follow_right_ee_rotation_6D: 6
+    follow_right_gripper: 1
+  action_horizon: 0
+model:
+  stage: action_expert
+  base_dir: ${VGA_35B_ASSETS}/FL2VA
+  silence_latents: ${VGA_35B_ASSETS}/silence_audio_latents.safetensors
+  save_trainable_only: true
+  # Stage A adapters exported with --ema --dtype fp32 (see wm-infer/docs/vga-35b.md)
+  video_lora_path: ${VGA_35B_STAGE_A}/video_lora.safetensors
+  lora_strength: 0.7
+  action_init_seed: 0
+  shift: 12.0
+  video_sigma: [0.28333333333333355, 0.3833333333333335]
+  text_dropout: 0.0
+data:
+  dataset_type: vga_35b_events
+  sources:
+    - {manifest: "${VGA_35B_MANIFEST}", weight: 1.0}
+  video_root: ${VGA_35B_VIDEOS}
+  slot_stats: ${VGA_35B_ASSETS}/action_stats.json
+  max_tokens_per_pack: 65000
+  max_events_per_pack: 16
+  num_workers: 4
+hyperparams:
+  num_epoch: 1
+  batch_size_per_gpu: 1
+  gradient_accumulation_steps: 1
+  seed: 0
+  deterministic_algorithms: true
+  ema_decay: 0.999
+  optimizer:
+    optimizer_type: adamw
+    learning_rate: 8.978034e-5
+    betas: [0.95, 0.999]
+    weight_decay: 0.01
+    eps: 1.0e-8
+    fused: false
+    foreach: true
+    max_grad_norm: 3.0
+  scheduler:
+    scheduler_type: cosine
+    num_warmup_steps: 400
+    num_training_steps: 20000
+distributed:
+  backend: fsdp2
+  use_mixed_precision: true
+  bf16: true
+  use_gradient_checkpointing: false
+  fsdp:
+    sharding_strategy: hybrid_shard
+    reduce_dtype: fp32
+logging:
+  use_wandb: false
+  enable_validation: false
+  log_interval: 10
+  save_interval: 2000
+checkpoint:
+  save_path: ${VGA_35B_OUTPUT}
+  restore_dataset_state: true
+debug:
+  module_metrics: false
+  module_metrics_include_backward: false

@@ -2422,6 +2422,7 @@ class FSDPTrainer(DistributedTrainer):
                 log_fn=self.log,
                 frozen_prefixes=self._frozen_prefixes,
                 ema_shadow=getattr(self, "ema_shadow", None),
+                save_trainable_only=getattr(getattr(self, "adapter", None), "save_trainable_only", False),
             )
             _ckpt_io.finalize_save()
             if loader is not None:

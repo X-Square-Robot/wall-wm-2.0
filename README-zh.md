@@ -10,12 +10,12 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-FSDP2%20%7C%20BF16-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![Inference](https://img.shields.io/badge/wm--infer-Uni%20%7C%20VAP%20%7C%20VGA-6C5CE7?style=for-the-badge)](wm-infer/README.zh-CN.md)
+[![Inference](https://img.shields.io/badge/wm--infer-Uni%20%7C%20VAP%20%7C%20VGA%20%7C%20VGA--35B-6C5CE7?style=for-the-badge)](wm-infer/README.zh-CN.md)
 [![License](https://img.shields.io/badge/License-Apache--2.0-2E8B57?style=for-the-badge)](LICENSE)
 
 **中文** · [English](README.md) · [🤗 Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0)
 
-[项目全景](#-项目全景) · [模型对比](#-三模型速览) · [VAP](#-vap统一文本记忆与视频动作联合建模) · [UNI](#-uni任务路由的视频动作双专家) · [VGA](#-vga长时程视频世界模型与动作策略) · [快速开始](#-快速开始) · [统一训练](#-统一训练wm-train) · [本地推理](#-本地推理)
+[项目全景](#-项目全景) · [模型对比](#-四模型速览) · [VAP](#-vap统一文本记忆与视频动作联合建模) · [UNI](#-uni任务路由的视频动作双专家) · [VGA](#-vga长时程视频世界模型与动作策略) · [VGA-35B](#-vga-35b把视频先验扩展到-33b-开放权重基础模型) · [快速开始](#-快速开始) · [统一训练](#-统一训练wm-train) · [本地推理](#-本地推理)
 
 </div>
 
@@ -69,28 +69,30 @@ Wan 视频 DiT 与 Action Tower 同步去噪，以 rolling history、视频计�
 - **可恢复的范围**：完整 checkpoint 覆盖 model、optimizer、scheduler、RNG、progress，以及后端支持的 dataset state。
 - **严格的配置边界**：typed config 与 strict schema；未知字段和模型优化开关直接报错，不做静默 reshape、截断或配置忽略。
 - **工程级可观测性**：loss、梯度、学习率、StepTiming、模块级耗时、FLOPs 与 MFU。
-- **独立推理栈**：`wm-infer` 通过统一的 Python API 和 CLI 在本地运行三种模型。
+- **独立推理栈**：`wm-infer` 通过统一的 Python API 和 CLI 在本地运行 Uni、VAP、VGA 和 VGA-35B。
 
 
-## 🧭 三模型速览
+## 🧭 四模型速览
 
-| 维度 | **VAP** | **UNI** | **VGA / Wan-MoT** |
-| --- | --- | --- | --- |
-| 一句话定位 | 文本、记忆、初始条件与交错视频—动作阶段的统一联合建模 | 多任务条件生成与固定 H32 控制 | 视频世界模型驱动的长时程动作策略 |
-| 视频基座 | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B |
-| 文本条件 | **冻结 Qwen3.5 + 可训练 projector** | 冻结 T5 context | 冻结 T5 context |
-| 视频 Expert | 3072 width · 14336 FFN · 30 层 · 24 heads | 3072 width · 14336 FFN · 30 层 · 24 heads | 3072 width · 14336 FFN · 30 层 · 24 heads |
-| 动作 Expert | **1024 width** · 30 层 · 24 heads | **1024 width · 4096 FFN** · 30 层 · 24 heads | **1536 width · 7168 FFN** · 30 层 · 24 heads |
-| 跨模态方式 | Text / Memory / I / A / V 同一 joint sequence | 按 task role 混合 Video / Action K/V | Action Tower 逐层读取视频 K/V |
-| 轨迹组织 | `[Text; Memory; I; A0; V0; A1; V1]` | `ti2a / ti2va / ti2v / tia2v / tiv2a` | 当前视频 + rolling history + 4 个动作 chunks |
-| 动作输出 | 当前生产模板：64 × 20；每次推理返回 32 × 20 | 固定 32 × 26 | 128 × 20，按 4 × 32 组织；每次调用返回 32 × 20 |
-| 历史机制 | 可选 prefix Memory / I | 5 帧 history · interval 32 · 独立 KV cache | 17 帧 latent rolling history · stride 2 |
-| 多相机方式 | 多视角 token + 显式 `view_ids` | 模型就绪的 NPZ 视频输入 | 三相机拼成单个 384 × 320 mosaic |
-| 默认优化器 | DMuon + AdamW | AdamW | AdamW |
-| 推理 recipe | `vap/single_frame`、`vap/ar` | `uni`（TI2VA，10 步） | `vga` |
-| 更适合研究 | 模态与阶段的统一可见性、联合预训练 | 多任务路由、条件生成、H32 机器人任务 | 长时程规划、滚动记忆、世界模型辅助控制 |
+| 维度 | **VAP** | **UNI** | **VGA / Wan-MoT** | **VGA-35B** |
+| --- | --- | --- | --- | --- |
+| 一句话定位 | 文本、记忆、初始条件与交错视频—动作阶段的统一联合建模 | 多任务条件生成与固定 H32 控制 | 视频世界模型驱动的长时程动作策略 | 33B 开放权重视频基础模型上的事件级视频与动作生成 |
+| 视频基座 | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | MiniMax-H3 FL2VA（33B） |
+| 文本条件 | **冻结 Qwen3.5 + 可训练 projector** | 冻结 T5 context | 冻结 T5 context | **冻结 Qwen3-VL-32B（前 50 层）** + 2 层 token refiner |
+| 视频 Expert | 3072 width · 14336 FFN · 30 层 · 24 heads | 3072 width · 14336 FFN · 30 层 · 24 heads | 3072 width · 14336 FFN · 30 层 · 24 heads | 5376 width · 14336 FFN · 50 层 · 56 heads |
+| 动作 Expert | **1024 width** · 30 层 · 24 heads | **1024 width · 4096 FFN** · 30 层 · 24 heads | **1536 width · 7168 FFN** · 30 层 · 24 heads | **1024 width · 2731 FFN** · 50 层 · 56 heads |
+| 跨模态方式 | Text / Memory / I / A / V 同一 joint sequence | 按 task role 混合 Video / Action K/V | Action Tower 逐层读取视频 K/V | 动作第 i 层读取视频第 i 层 K/V；视频不读取动作 |
+| 轨迹组织 | `[Text; Memory; I; A0; V0; A1; V1]` | `ti2a / ti2va / ti2v / tia2v / tiv2a` | 当前视频 + rolling history + 4 个动作 chunks | 一个事件：关键帧 + 视频 + 视频时间轴上的 2(F − 1) 个动作槽 |
+| 动作输出 | 当前生产模板：64 × 20；每次推理返回 32 × 20 | 固定 32 × 26 | 128 × 20，按 4 × 32 组织；每次调用返回 32 × 20 | 每次调用一个事件：2(F − 1) × 20；默认 64 帧为 126 × 20，最多 314 × 20 |
+| 历史机制 | 可选 prefix Memory / I | 5 帧 history · interval 32 · 独立 KV cache | 17 帧 latent rolling history · stride 2 | 无，每次调用是独立事件 |
+| 多相机方式 | 多视角 token + 显式 `view_ids` | 模型就绪的 NPZ 视频输入 | 三相机拼成单个 384 × 320 mosaic | 三相机拼成单个 576 × 512 mosaic |
+| 默认优化器 | DMuon + AdamW | AdamW | AdamW | AdamW（阶段 A 视频 LoRA，阶段 B 动作专家） |
+| 推理 recipe | `vap/single_frame`、`vap/ar` | `uni`（TI2VA，10 步） | `vga` | `vga_35b`（视频 10 步、动作 50 步） |
+| 更适合研究 | 模态与阶段的统一可见性、联合预训练 | 多任务路由、条件生成、H32 机器人任务 | 长时程规划、滚动记忆、世界模型辅助控制 | 大规模视频先验、一条指令生成整个事件的视频与动作 |
 
-> **选择提示**：想研究“所有模态如何在一个序列里相互读取”，选 **VAP**；想研究“不同任务如何显式路由信息与损失”，选 **UNI**；想研究“视频未来、长期历史与动作计划如何共同控制机器人”，选 **VGA**。
+> **选择提示**：想研究“所有模态如何在一个序列里相互读取”，选 **VAP**；想研究“不同任务如何显式路由信息与损失”，选 **UNI**；想研究“视频未来、长期历史与动作计划如何共同控制机器人”，选 **VGA**；想研究“33B 开放权重视频基础模型如何由一条指令生成整个事件的视频与动作”，选 **VGA-35B**。
+
+> **VGA-35B** 把 VGA 中逐层读取视频模型 K/V 的动作专家用到 33B 开放权重的 MiniMax-H3 基础模型上；每次调用预测一个完整事件，分两个阶段训练。详见 [VGA-35B](#-vga-35b把视频先验扩展到-33b-开放权重基础模型)。
 
 
 ## 🧬 VAP：统一文本、记忆与视频—动作联合建模
@@ -269,6 +271,17 @@ Action Tower 从 DiT 初始化并进行动作宽度投影缩放。视频分支�
 
 VGA 的视频和动作各去噪 20 步。每次返回 32 步动作，默认调用方执行前 24 步（`execution_steps=24`），连续三次预测共用一个视频计划（`chunks_per_plan=3`）。每个动作去噪步读取对应视频步的 content K/V。
 
+## 🎬 VGA-35B：把视频先验扩展到 33B 开放权重基础模型
+
+VGA-35B 把 VGA 中“动作专家逐层读取视频模型 K/V”的做法用到 MiniMax-H3 上。MiniMax-H3 是 33B 开放权重的基础模型。VGA-35B 每次调用预测一个完整事件，视频 LoRA 和动作专家分两个阶段训练。
+
+- **更大的视频先验**：视频分支运行在 MiniMax-H3 FL2VA 的 transformer 上，并训练 LoRA 适配器。动作专家是叠加在其上的独立模块。
+- **Qwen3-VL-32B 文本条件**：指令由 Qwen3-VL-32B 编码，它是 MiniMax-H3 FL2VA 快照的一部分。
+- **两阶段训练**：先训练视频 LoRA，再在导出的视频 LoRA 之上训练动作专家。
+- **一个事件，一次生成**：一条指令加上当前的三路相机画面，生成该事件的视频和完整动作序列，动作序列按开环方式执行。
+
+[VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md)介绍安装、权重准备、推理和训练。训练配方位于 [`configs/models/vga_35b/`](configs/models/vga_35b/)。
+
 ## 🚀 快速开始
 
 ### 1. 环境要求
@@ -358,7 +371,7 @@ MASTER_ADDR=node0.example.internal MASTER_PORT=29500 RDZV_ID=my-training \
 
 ## ⚡ 统一训练：wm-train
 
-WALL-WM-2.0 的训练融合不是把三种模型硬塞进同一个 `forward`，而是把它们归一化到同一个**训练生命周期**：共享 Runtime 负责启动、分布式、优化、观测与恢复；ModelAdapter 负责模型插件边界；数据、预取、精度、优化器和遥测等能力按配置与钩子组合；每个模型继续拥有自己的 recipe 和算法语义。
+WALL-WM-2.0 的训练融合不是把各个模型硬塞进同一个 `forward`，而是把它们归一化到同一个**训练生命周期**：共享 Runtime 负责启动、分布式、优化、观测与恢复；ModelAdapter 负责模型插件边界；数据、预取、精度、优化器和遥测等能力按配置与钩子组合；每个模型继续拥有自己的 recipe 和算法语义。
 
 
 ![训练、Checkpoint 与恢复：Config、Train、Checkpoint、Resume、Infer，以及 Warm start 与 Exact resume 的区别](assets/readme/15-公共训练与恢复链路.png)
@@ -373,7 +386,7 @@ WALL-WM-2.0 的训练融合不是把三种模型硬塞进同一个 `forward`，�
 | **L1 · 控制面** | `wall_x/trainer/fsdp_trainer/train_fsdp.py`、`FSDPTrainer.fit()` | 初始化 CUDA / NCCL 与 SP 进程组，加载 typed config，设置日志与 W&B，构造 `FSDPTrainer` 并驱动 `fit()`；训练结束后清理分布式资源。 |
 | **L2 · 配置面** | `wall_x/config/loader.py`、`train_config.py`、`registry.py`、`infra_config.py`、`hyperparams_config.py` | 展开环境变量并构造 `TrainConfig`；按 `model_type`、`dataset_type`、`hyperparams.algorithm` 路由模型、数据与算法配置；strict schema 默认拒绝未知字段，保存 checkpoint 时写回完整有效配置。 |
 | **L3 · 执行面** | `wall_x/trainer/fsdp_trainer/`、`wall_x/trainer/optimizer/`、`wall_x/trainer/metrics/` | 共享 Runtime：模型初始化编排、FSDP2 / HSDP / DMuon / DDP、BF16、梯度累积与同步、optimizer / scheduler、数据预取、validation、checkpoint / resume、StepTiming、模块耗时、FLOPs / MFU。 |
-| **L4 · 模型面** | `wall_x/trainer/adapters/`、`wall_x/model/{vap,uni,vga}/`、`configs/models/` | 通过 Adapter 实现模型构建、数据、forward 与 loss；各模型包继续拥有自己的 attention、RoPE、history、任务路由、蒸馏和权重恢复语义，recipe 独立配置。 |
+| **L4 · 模型面** | `wall_x/trainer/adapters/`、`wall_x/model/{vap,uni,vga,vga_35b}/`、`configs/models/` | 通过 Adapter 实现模型构建、数据、forward 与 loss；各模型包继续拥有自己的 attention、RoPE、history、任务路由、蒸馏和权重恢复语义，recipe 独立配置。 |
 
 这五层是一条明确的依赖链：**L0 启动进程，L1 编排生命周期，L2 提供强类型配置，L3 提供共享执行能力，L4 注入模型算法**。
 
@@ -385,7 +398,7 @@ WALL-WM-2.0 的训练融合不是把三种模型硬塞进同一个 `forward`，�
 
 #### ModelAdapter：公共控制面与模型私有算法之间的隔离边界
 
-`wall_x/trainer/adapters/__init__.py` 将 `vap`、`uni`、`wan` 分别解析为 `VAPAdapter`、`UniAdapter`、`VGAAdapter`。基类 `ModelAdapter` 定义必须实现的生命周期，以及可按需覆盖的能力钩子。
+`wall_x/trainer/adapters/__init__.py` 将 `vap`、`uni`、`wan`、`vga_35b` 分别解析为 `VAPAdapter`、`UniAdapter`、`VGAAdapter`、`VGA35BAdapter`。基类 `ModelAdapter` 定义必须实现的生命周期，以及可按需覆盖的能力钩子。
 
 #### 可组合能力：由配置选择，由 Adapter 声明模型是否支持
 
@@ -398,18 +411,19 @@ WALL-WM-2.0 的训练融合不是把三种模型硬塞进同一个 `forward`，�
 
 #### 每个模型自己的 recipe：差异显式留在 YAML 与模型包中
 
-`configs/models/*/optimized_infra.yaml` 声明模型结构、数据组织、history、loss、优化器、分布式后端和模型优化开关。修改 recipe 不需要复制公共 Trainer；修改公共 Runtime 也不要求重写三种模型。
+`configs/models/*/optimized_infra.yaml` 声明模型结构、数据组织、history、loss、优化器、分布式后端和模型优化开关。修改 recipe 不需要复制公共 Trainer；修改公共 Runtime 也不要求重写各个模型。
 
 
 ## ⚡ 本地推理
 
-`wm-infer` 提供统一的 `create_pipeline(...)` Python API 和 `wm-infer run` 命令，在本地 CUDA GPU 上运行 Uni、VAP 和 VGA。VAP AR 和 VGA 通过显式会话保留观测历史。按[快速启动](wm-infer/docs/quickstart.zh-CN.md)的步骤下载所选模型、生成示例输入并完成首次预测。
+`wm-infer` 提供统一的 `create_pipeline(...)` Python API 和 `wm-infer run` 命令，在本地 CUDA GPU 上运行 Uni、VAP、VGA 和 VGA-35B。VAP AR 和 VGA 通过显式会话保留观测历史。按[快速启动](wm-infer/docs/quickstart.zh-CN.md)的步骤下载所选模型、生成示例输入并完成首次预测。
 
 | 模型 | 权重与配置 | 推理指南 |
 | --- | --- | --- |
 | Uni | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni) | [Uni 推理指南](wm-infer/docs/uni.zh-CN.md) |
 | VAP | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap) | [VAP 推理指南](wm-infer/docs/vap.zh-CN.md) |
 | VGA | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga) | [VGA 推理指南](wm-infer/docs/vga.zh-CN.md) |
+| VGA-35B | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga_35b)，配合 MiniMax-H3 FL2VA 底座文件 | [VGA-35B 推理指南](wm-infer/docs/vga-35b.zh-CN.md) |
 
 在仓库根目录创建推理环境并查看 Uni 配方。
 
@@ -433,21 +447,26 @@ WALL-WM-2.0/
 │   └── vga/train_prepared_mot.sh       # VGA prepared 数据训练入口
 ├── wall_x/
 │   ├── config/                        # typed config、strict schema、registry、validate CLI
-│   ├── data/backends/                 # x2robot_v2、uni、synthetic_vap、lerobot 及 legacy 后端
+│   ├── data/backends/                 # x2robot_v2、uni、vga_35b、synthetic_vap、lerobot 及 legacy 后端
+│   │   └── vga_35b/                    # VGA-35B 事件清单数据后端（vga_35b_events）
 │   ├── trainer/
-│   │   ├── adapters/                  # 三模型的训练生命周期适配
+│   │   ├── adapters/                  # 各模型的训练生命周期适配
+│   │   │   └── vga_35b_model_adapter.py # VGA-35B 两阶段 forward 与逐事件 loss
 │   │   ├── fsdp_trainer/              # 公共 loop、分布式、checkpoint、恢复
 │   │   └── metrics/                   # 模块耗时、FLOPs、MFU
 │   └── model/
 │       ├── vap/                       # joint-v2 模型、mask、4D RoPE、训练与采样
 │       ├── uni/                       # 双专家 runtime、task roles、五帧历史观测
-│       └── vga/mot/                   # MoT forward / loss / policy / rolling history
+│       ├── vga/mot/                   # MoT forward / loss / policy / rolling history
+│       └── vga_35b/                    # VGA-35B 训练模块、LoRA / 动作专家初始化、loss、导出
 ├── wm-infer/
 │   ├── wm_infer/models/uni/           # uni 推理 pipeline 与多 route 采样
 │   ├── wm_infer/models/vap/           # VAP 单帧 / AR 推理与 action decode
 │   ├── wm_infer/models/vga/           # VGA 视频规划与动作预测
+│   ├── wm_infer/models/vga_35b/        # VGA-35B 事件推理管线与共享模型核心
 │   └── wm_infer/configs/models/       # 内置推理 recipes
-├── configs/models/                    # 三模型训练 recipes
+├── configs/models/                    # 各模型训练 recipes
+│   └── vga_35b/                        # VGA-35B 阶段 A（视频 LoRA）与阶段 B（动作专家）训练 recipe
 ├── third_party/                       # 随仓数据/runtime 组件、DMuon、可选 Harrix 与许可证
 ├── assets/readme/                     # README 图片
 ├── workspace/                         # 最小示例配置值
@@ -468,7 +487,12 @@ WALL-WM-2.0/
 | VGA 联合前向与逐层 K/V | `wall_x/model/vga/mot/forward.py`、`inference.py` |
 | VGA 训练输入与 mosaic | `wall_x/model/vga/mot/build_training_inputs.py` |
 | VGA 计划缓存 / 重规划 / reset | `wall_x/model/vga/mot/policy.py` |
-| 三模型统一推理 API | `wm-infer/wm_infer/api.py`、`wm-infer/wm_infer/models/` |
+| VGA-35B 逐层配对的动作专家与视频 K/V 读取 | `wm-infer/wm_infer/models/vga_35b/model.py` |
+| VGA-35B 事件采样：先视频、后动作 | `wm-infer/wm_infer/models/vga_35b/sampler.py`、`pipeline.py` |
+| VGA-35B 两阶段训练、loss 与 Adapter | `wall_x/model/vga_35b/`、`wall_x/trainer/adapters/vga_35b_model_adapter.py` |
+| VGA-35B 事件数据与动作槽 | `wall_x/data/backends/vga_35b/events.py`、`build.py` |
+| VGA-35B 训练 recipe | `configs/models/vga_35b/stage_a.yaml`、`stage_b.yaml` |
+| 各模型统一推理 API | `wm-infer/wm_infer/api.py`、`wm-infer/wm_infer/models/` |
 
 ## ✅ 验证与质量边界
 
@@ -508,6 +532,7 @@ WALL-WM-2.0/
 | [Uni 推理](wm-infer/docs/uni.zh-CN.md) | 七种任务、五帧历史观测与输出文件 |
 | [VAP 推理](wm-infer/docs/vap.zh-CN.md) | 动作格式与连续预测所需的历史观测 |
 | [VGA 推理](wm-infer/docs/vga.zh-CN.md) | 视频计划、连续预测与归一化统计 |
+| [VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md) | 权重目录结构、单次事件推理与两阶段训练 |
 | [模块性能](docs/module-performance.md) | 模块级计时、FLOPs 与 MFU |
 
 ## 🔓 开源范围与兼容性说明
@@ -515,14 +540,15 @@ WALL-WM-2.0/
 - 仓库不包含生产数据、模型权重、私有 checkpoint、日志、凭据或运行时输出。
 - VGA 生产 recipe 的外部资源包需由使用者提供并确认许可；当前不能将私有生产数据配方宣称为一键公开复现。
 - VAP joint-v2 与 legacy VAP / hybrid-v1 不是同架构精确恢复关系；同版本 checkpoint 也需通过 optimizer、RNG、数据顺序与 world-size 检查。
-- 默认三模型公开路径不依赖未随仓提供的 JAX / MXFP8、私有存储 SDK 或未公开 tokenizer。可选集成和历史分支只作为参考源码保留，**不在公开验证范围内**；它们可能依赖外部或私有组件，不保证可安装、数值等价或性能已验证。
+- 默认各模型公开路径不依赖未随仓提供的 JAX / MXFP8、私有存储 SDK 或未公开 tokenizer。可选集成和历史分支只作为参考源码保留，**不在公开验证范围内**；它们可能依赖外部或私有组件，不保证可安装、数值等价或性能已验证。
+- VGA-35B 权重和 MiniMax-H3 FL2VA 文件适用 MiniMax H3 Community License Agreement，该许可证仅在其适用地域内有效，详见 [VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md#许可)。
 - 真机部署前应独立验证 action statistics、physical units、相机顺序、历史长度、chunk / stride、位姿锚点与执行安全约束。
 
 ## 🤝 贡献
 
 欢迎围绕模型结构、训练基础设施、数据后端、推理 kernel、数值验证与文档提交贡献。修改公共 Trainer 时，请保持模型差异在 Adapter / 模型包内，并至少完成：
 
-1. 对应模型的 tiny / 核心测试；公共 infra 改动需覆盖三个模型的注册与 smoke。
+1. 对应模型的 tiny / 核心测试；公共 infra 改动需覆盖所有模型的注册与 smoke。
 2. 输出、梯度与 checkpoint 契约验证，再进行稳态吞吐测量。
 3. 不静默改变 mask、RoPE、history、数据顺序、RNG 或 optimizer 参数布局。
 4. 不提交私有路径、凭据、数据、checkpoint、日志与运行时产物。

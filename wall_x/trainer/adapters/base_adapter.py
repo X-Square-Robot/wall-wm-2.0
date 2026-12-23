@@ -61,7 +61,7 @@ def load_x2r_data_config(cfg):
     will fail loudly rather than silently using stale state.
     """
     dataset_type = getattr(cfg.data, "dataset_type", "x2robot")
-    if dataset_type in ("x2robot_v2", "lerobot", "uni_npz"):
+    if dataset_type in ("x2robot_v2", "lerobot", "uni_npz", "vga_35b_events"):
         return None
 
     # x2robot_dataset (v1) is deprecated and absent from inference-only envs.

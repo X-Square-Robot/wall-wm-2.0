@@ -5,16 +5,28 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import yaml
+
 from .api import create_pipeline
 from .config import OPTIMIZATION_FIELDS, PATH_FIELDS, read_config, relative_paths
 
 
-def _recipe_args(parser):
+def _vga_35b(argv):
+    """Whether ``--config`` names a VGA-35B recipe, which adds ``--frames`` and ``--action-seed``."""
+    pre = argparse.ArgumentParser(add_help=False, exit_on_error=False)
+    pre.add_argument("--config")
+    try:
+        return read_config(pre.parse_known_args(argv)[0].config).model_type == "vga_35b"
+    except (argparse.ArgumentError, OSError, TypeError, ValueError, yaml.YAMLError):  # the full parse reports errors
+        return False
+
+
+def _recipe_args(parser, vga_35b):
     parser.add_argument("--config", required=True, help="a built-in name (e.g. uni, vap/ar, vga) or a YAML path")
     for name in ("weights", "asset-dir", "model-config", "device", "mode", "engine", "qwen-dir",
                  "stats-file", "normalizer-key", "ema-dir", "kv-source", "dataset-type"):
         parser.add_argument("--" + name, default=argparse.SUPPRESS)
-    for name in ("steps", "seed", "execution-steps", "chunks-per-plan"):
+    for name in ("steps", "seed", "execution-steps", "chunks-per-plan") + (("frames", "action-seed") if vga_35b else ()):
         parser.add_argument("--" + name, type=int, default=argparse.SUPPRESS)
     parser.add_argument("--kv-reads", nargs=6, type=int, default=argparse.SUPPRESS)
     parser.add_argument("--cpu-offload", action=argparse.BooleanOptionalAction, default=argparse.SUPPRESS,
@@ -36,6 +48,8 @@ def _write_actions(directory, result):
     directory.mkdir()
     for name in ("action", "normalized_action", "local_action"):
         np.save(directory / (name + ".npy"), result[name], allow_pickle=False)
+    if "video" in result:
+        np.save(directory / "video.npy", result["video"], allow_pickle=False)
     if "replanned" in result:
         (directory / "run.json").write_text(json.dumps({"replanned": result["replanned"]}) + "\n")
 
@@ -70,10 +84,12 @@ def _infer(pipe, recipe, args):
                 out.mkdir()
             for index, path in enumerate(args.inputs):
                 request = read_arrays(path)
-                expected = 0 if recipe.mode == "single_frame" else index
-                window = request.setdefault("window_index", expected)
-                if type(window) is not int or window != expected:
-                    raise ValueError(f"{path}: expected window_index={expected}, received {window!r}")
+                # Each VGA-35B input is a separate event, so only the other models check the window order.
+                if recipe.model_type != "vga_35b":
+                    expected = 0 if recipe.mode == "single_frame" else index
+                    window = request.setdefault("window_index", expected)
+                    if type(window) is not int or window != expected:
+                        raise ValueError(f"{path}: expected window_index={expected}, received {window!r}")
                 request["instruction"] = args.instruction
                 result = pipe.predict(request, session=session)
                 _write_actions(out / f"window-{index:04d}" if many else out, result)
@@ -93,8 +109,9 @@ def main(argv=None):
     run.add_argument("--history-npz", dest="history")
     run.add_argument("--instruction", required=True)
     run.add_argument("--output", required=True, type=Path)
+    vga_35b = _vga_35b(argv)
     for cmd in (run, validate):
-        _recipe_args(cmd)
+        _recipe_args(cmd, vga_35b)
     args = parser.parse_args(argv)
     controls = {"command", "config", "operation", "dump_effective", "image", "condition_action", "condition_video",
                 "inputs", "instruction", "output", "history"}

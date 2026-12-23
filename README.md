@@ -10,12 +10,12 @@
 
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-FSDP2%20%7C%20BF16-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![Inference](https://img.shields.io/badge/wm--infer-Uni%20%7C%20VAP%20%7C%20VGA-6C5CE7?style=for-the-badge)](wm-infer/README.md)
+[![Inference](https://img.shields.io/badge/wm--infer-Uni%20%7C%20VAP%20%7C%20VGA%20%7C%20VGA--35B-6C5CE7?style=for-the-badge)](wm-infer/README.md)
 [![License](https://img.shields.io/badge/License-Apache--2.0-2E8B57?style=for-the-badge)](LICENSE)
 
 [中文](README-zh.md) · **English** · [🤗 Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0)
 
-[Project Overview](#-project-overview) · [Model Comparison](#-three-models-at-a-glance) · [VAP](#-vap-unified-text-memory-and-video-action-joint-modeling) · [UNI](#-uni-task-routed-video-action-dual-experts) · [VGA](#-vga-long-horizon-video-world-model-and-action-policy) · [Quick Start](#-quick-start) · [Unified Training](#-unified-training-wm-train) · [Local Inference](#-local-inference)
+[Project Overview](#-project-overview) · [Model Comparison](#-four-models-at-a-glance) · [VAP](#-vap-unified-text-memory-and-video-action-joint-modeling) · [UNI](#-uni-task-routed-video-action-dual-experts) · [VGA](#-vga-long-horizon-video-world-model-and-action-policy) · [VGA-35B](#-vga-35b-scaling-the-video-prior-to-a-33b-open-weight-foundation-model) · [Quick Start](#-quick-start) · [Unified Training](#-unified-training-wm-train) · [Local Inference](#-local-inference)
 
 </div>
 
@@ -69,28 +69,30 @@ The Wan video DiT and Action Tower denoise synchronously, using rolling history,
 - **More than weights can be resumed**: complete checkpoints cover the model, optimizer, scheduler, RNG, progress, and dataset state when supported by the backend.
 - **Strict configuration boundaries**: typed configs and strict schemas; unknown fields and model optimization flags raise errors instead of triggering silent reshaping, truncation, or ignored settings.
 - **Engineering-grade observability**: loss, gradients, learning rate, StepTiming, per-module timing, FLOPs, and MFU.
-- **Independent inference stack**: `wm-infer` runs all three models locally through a unified Python API and CLI.
+- **Independent inference stack**: `wm-infer` runs Uni, VAP, VGA and VGA-35B locally through a unified Python API and CLI.
 
 
-## 🧭 Three Models at a Glance
+## 🧭 Four Models at a Glance
 
-| Dimension | **VAP** | **UNI** | **VGA / Wan-MoT** |
-| --- | --- | --- | --- |
-| Positioning | Unified joint modeling of text, memory, initial conditions, and interleaved video-action stages | Multi-task conditional generation with fixed H32 control | Long-horizon action policy driven by a video world model |
-| Video backbone | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B |
-| Text conditioning | **Frozen Qwen3.5 + trainable projector** | Frozen T5 context | Frozen T5 context |
-| Video Expert | 3072 width · 14336 FFN · 30 layers · 24 heads | 3072 width · 14336 FFN · 30 layers · 24 heads | 3072 width · 14336 FFN · 30 layers · 24 heads |
-| Action Expert | **1024 width** · 30 layers · 24 heads | **1024 width · 4096 FFN** · 30 layers · 24 heads | **1536 width · 7168 FFN** · 30 layers · 24 heads |
-| Cross-modal mechanism | Text / Memory / I / A / V in one joint sequence | Video / Action K/V mixed according to task roles | Action Tower reads video K/V layer by layer |
-| Trajectory layout | `[Text; Memory; I; A0; V0; A1; V1]` | `ti2a / ti2va / ti2v / tia2v / tiv2a` | Current video + rolling history + 4 action chunks |
-| Action output | Current production template: 64 × 20; each inference call returns 32 × 20 | Fixed 32 × 26 | 128 × 20 organized as 4 × 32; each call returns 32 × 20 |
-| History mechanism | Optional prefix Memory / I | 5 history frames · interval 32 · independent KV cache | 17 latent rolling-history frames · stride 2 |
-| Multi-camera handling | Multi-view tokens + explicit `view_ids` | Model-ready NPZ video input | Three cameras combined into one 384 × 320 mosaic |
-| Default optimizer | DMuon + AdamW | AdamW | AdamW |
-| Inference recipes | `vap/single_frame`, `vap/ar` | `uni` (TI2VA, 10 steps) | `vga` |
-| Particularly suited for | Unified visibility across modalities and stages, joint pretraining | Multi-task routing, conditional generation, H32 robot tasks | Long-horizon planning, rolling memory, world-model-assisted control |
+| Dimension | **VAP** | **UNI** | **VGA / Wan-MoT** | **VGA-35B** |
+| --- | --- | --- | --- | --- |
+| Positioning | Unified joint modeling of text, memory, initial conditions, and interleaved video-action stages | Multi-task conditional generation with fixed H32 control | Long-horizon action policy driven by a video world model | Event-level video and action generation on a 33B open-weight video foundation model |
+| Video backbone | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | MiniMax-H3 FL2VA (33B) |
+| Text conditioning | **Frozen Qwen3.5 + trainable projector** | Frozen T5 context | Frozen T5 context | **Frozen Qwen3-VL-32B (first 50 layers)** + 2-layer token refiner |
+| Video Expert | 3072 width · 14336 FFN · 30 layers · 24 heads | 3072 width · 14336 FFN · 30 layers · 24 heads | 3072 width · 14336 FFN · 30 layers · 24 heads | 5376 width · 14336 FFN · 50 layers · 56 heads |
+| Action Expert | **1024 width** · 30 layers · 24 heads | **1024 width · 4096 FFN** · 30 layers · 24 heads | **1536 width · 7168 FFN** · 30 layers · 24 heads | **1024 width · 2731 FFN** · 50 layers · 56 heads |
+| Cross-modal mechanism | Text / Memory / I / A / V in one joint sequence | Video / Action K/V mixed according to task roles | Action Tower reads video K/V layer by layer | Action block i reads the K/V of video block i; the video never reads actions |
+| Trajectory layout | `[Text; Memory; I; A0; V0; A1; V1]` | `ti2a / ti2va / ti2v / tia2v / tiv2a` | Current video + rolling history + 4 action chunks | One event: keyframe + video + 2(F − 1) action slots on the video time axis |
+| Action output | Current production template: 64 × 20; each inference call returns 32 × 20 | Fixed 32 × 26 | 128 × 20 organized as 4 × 32; each call returns 32 × 20 | One event per call: 2(F − 1) × 20; 126 × 20 at the default 64 frames, at most 314 × 20 |
+| History mechanism | Optional prefix Memory / I | 5 history frames · interval 32 · independent KV cache | 17 latent rolling-history frames · stride 2 | None; each call is an independent event |
+| Multi-camera handling | Multi-view tokens + explicit `view_ids` | Model-ready NPZ video input | Three cameras combined into one 384 × 320 mosaic | Three cameras combined into one 576 × 512 mosaic |
+| Default optimizer | DMuon + AdamW | AdamW | AdamW | AdamW (stage A video LoRA, stage B action expert) |
+| Inference recipes | `vap/single_frame`, `vap/ar` | `uni` (TI2VA, 10 steps) | `vga` | `vga_35b` (10 video and 50 action steps) |
+| Particularly suited for | Unified visibility across modalities and stages, joint pretraining | Multi-task routing, conditional generation, H32 robot tasks | Long-horizon planning, rolling memory, world-model-assisted control | Large video priors, whole-event video and actions from one instruction |
 
-> **Selection guide**: choose **VAP** to study how all modalities read one another in a single sequence, **uni** to study how tasks explicitly route information and losses, and **VGA** to study how predicted video futures, long-term history, and action plans jointly control a robot.
+> **Selection guide**: choose **VAP** to study how all modalities read one another in a single sequence, **uni** to study how tasks explicitly route information and losses, **VGA** to study how predicted video futures, long-term history, and action plans jointly control a robot, and **VGA-35B** to study how a 33B open-weight video foundation model generates the video and actions of a whole event from one instruction.
+
+> **VGA-35B** brings VGA's action expert, which reads the video model's K/V layer by layer, to the 33B open-weight MiniMax-H3 foundation model; it predicts one whole event per call and is trained in two stages. See [VGA-35B](#-vga-35b-scaling-the-video-prior-to-a-33b-open-weight-foundation-model).
 
 
 ## 🧬 VAP: Unified Text, Memory, and Video-Action Joint Modeling
@@ -270,6 +272,17 @@ With `history_clip=true`, the history segment corresponds to the previous window
 
 VGA uses 20 video and 20 action denoising steps. Each prediction returns 32 action steps. By default, VGA assumes the caller executes the first 24 steps (`execution_steps=24`) and shares one video plan across three predictions (`chunks_per_plan=3`). Each action denoising step reads content K/V from the corresponding video step.
 
+## 🎬 VGA-35B: Scaling the Video Prior to a 33B Open-Weight Foundation Model
+
+VGA-35B brings VGA's idea of an action expert that reads the video model's K/V layer by layer to MiniMax-H3, a 33B open-weight foundation model. It predicts one whole event per call and trains the video LoRA and the action expert in two stages.
+
+- **A larger video prior**: The video branch runs on the MiniMax-H3 FL2VA transformer with trainable LoRA adapters. The action expert is a separate module on top of it.
+- **Qwen3-VL-32B text conditioning**: The instruction is encoded with Qwen3-VL-32B, which is part of the MiniMax-H3 FL2VA snapshot.
+- **Two-stage training**: The video LoRA is trained first. The action expert is then trained on top of the exported video LoRA.
+- **One event, one generation**: One instruction and the current three camera views produce the video and the full action sequence of one event, which is executed open loop.
+
+The [VGA-35B guide](wm-infer/docs/vga-35b.md) covers installation, weight preparation, inference and training. The training recipes are in [`configs/models/vga_35b/`](configs/models/vga_35b/).
+
 ## 🚀 Quick Start
 
 ### 1. Requirements
@@ -359,7 +372,7 @@ The launcher checks `WORLD_SIZE = NNODES × NPROC_PER_NODE`. Multi-node training
 
 ## ⚡ Unified Training: wm-train
 
-Training integration in WALL-WM-2.0 does not force three models into one `forward`. Instead, it normalizes them into one **training lifecycle**: a shared Runtime handles launching, distributed execution, optimization, observability, and resume; ModelAdapter defines the model-plugin boundary; data, prefetching, precision, optimizer, and telemetry capabilities are composed through configuration and hooks; and each model retains its own recipe and algorithmic semantics.
+Training integration in WALL-WM-2.0 does not force the models into one `forward`. Instead, it normalizes them into one **training lifecycle**: a shared Runtime handles launching, distributed execution, optimization, observability, and resume; ModelAdapter defines the model-plugin boundary; data, prefetching, precision, optimizer, and telemetry capabilities are composed through configuration and hooks; and each model retains its own recipe and algorithmic semantics.
 
 
 ![Train, checkpoint, resume: config, train, checkpoint, resume and infer, contrasting warm start with exact resume](assets/readme/15-公共训练与恢复链路.png)
@@ -374,7 +387,7 @@ Training integration in WALL-WM-2.0 does not force three models into one `forwar
 | **L1 · Control plane** | `wall_x/trainer/fsdp_trainer/train_fsdp.py`, `FSDPTrainer.fit()` | Initializes CUDA / NCCL and SP process groups, loads typed configs, configures logging and W&B, constructs `FSDPTrainer`, drives `fit()`, and releases distributed resources after training. |
 | **L2 · Configuration plane** | `wall_x/config/loader.py`, `train_config.py`, `registry.py`, `infra_config.py`, `hyperparams_config.py` | Expands environment variables and constructs `TrainConfig`; routes model, data, and algorithm configuration through `model_type`, `dataset_type`, and `hyperparams.algorithm`; strict schemas reject unknown fields by default, and checkpoints write back the complete effective configuration. |
 | **L3 · Execution plane** | `wall_x/trainer/fsdp_trainer/`, `wall_x/trainer/optimizer/`, `wall_x/trainer/metrics/` | Shared Runtime: model-initialization orchestration, FSDP2 / HSDP / DMuon / DDP, BF16, gradient accumulation and synchronization, optimizer / scheduler, data prefetching, validation, checkpoint / resume, StepTiming, module timing, FLOPs / MFU. |
-| **L4 · Model plane** | `wall_x/trainer/adapters/`, `wall_x/model/{vap,uni,vga}/`, `configs/models/` | Implements model construction, data, forward, and loss through Adapters; each model package retains its own attention, RoPE, history, task-routing, distillation, and weight-restoration semantics, with independently configured recipes. |
+| **L4 · Model plane** | `wall_x/trainer/adapters/`, `wall_x/model/{vap,uni,vga,vga_35b}/`, `configs/models/` | Implements model construction, data, forward, and loss through Adapters; each model package retains its own attention, RoPE, history, task-routing, distillation, and weight-restoration semantics, with independently configured recipes. |
 
 These are not five independent trainers, but one explicit dependency chain: **L0 launches processes, L1 orchestrates the lifecycle, L2 supplies strongly typed configuration, L3 provides shared execution capabilities, and L4 injects model algorithms**. Shared code reuses the training skeleton without flattening algorithmic differences.
 
@@ -386,7 +399,7 @@ These are not five independent trainers, but one explicit dependency chain: **L0
 
 #### ModelAdapter: the boundary between the shared control plane and model-specific algorithms
 
-`wall_x/trainer/adapters/__init__.py` resolves `vap`, `uni`, and `wan` to `VAPAdapter`, `UniAdapter`, and `VGAAdapter` respectively. The `ModelAdapter` base class defines the required lifecycle and optional capability hooks.
+`wall_x/trainer/adapters/__init__.py` resolves `vap`, `uni`, `wan` and `vga_35b` to `VAPAdapter`, `UniAdapter`, `VGAAdapter` and `VGA35BAdapter` respectively. The `ModelAdapter` base class defines the required lifecycle and optional capability hooks.
 
 #### Composable capabilities: selected by configuration, supported by Adapter declaration
 
@@ -399,18 +412,19 @@ These are not five independent trainers, but one explicit dependency chain: **L0
 
 #### Model-owned recipes: explicit differences remain in YAML and model packages
 
-`configs/models/*/optimized_infra.yaml` is more than a path template. It declares model architecture, data organization, history, loss, optimizer, distributed backend, and model-optimization switches. Changing a recipe does not require copying the shared Trainer, and changing the shared Runtime does not require rewriting all three models.
+`configs/models/*/optimized_infra.yaml` is more than a path template. It declares model architecture, data organization, history, loss, optimizer, distributed backend, and model-optimization switches. Changing a recipe does not require copying the shared Trainer, and changing the shared Runtime does not require rewriting every model.
 
 
 ## ⚡ Local Inference
 
-`wm-infer` runs Uni, VAP and VGA on a local CUDA GPU through the `create_pipeline(...)` Python API and the `wm-infer run` command. VAP AR and VGA keep observation history in an explicit session. Follow the [quickstart](wm-infer/docs/quickstart.md) to download one model, generate example inputs and run a prediction.
+`wm-infer` runs Uni, VAP, VGA and VGA-35B on a local CUDA GPU through the `create_pipeline(...)` Python API and the `wm-infer run` command. VAP AR and VGA keep observation history in an explicit session. Follow the [quickstart](wm-infer/docs/quickstart.md) to download one model, generate example inputs and run a prediction.
 
 | Model | Weights and configuration | Inference guide |
 | --- | --- | --- |
 | Uni | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/uni) | [Uni guide](wm-infer/docs/uni.md) |
 | VAP | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vap) | [VAP guide](wm-infer/docs/vap.md) |
 | VGA | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga) | [VGA guide](wm-infer/docs/vga.md) |
+| VGA-35B | [Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga_35b) and the MiniMax-H3 FL2VA files | [VGA-35B guide](wm-infer/docs/vga-35b.md) |
 
 From the repository root, create an inference environment and inspect the Uni recipe.
 
@@ -434,21 +448,26 @@ WALL-WM-2.0/
 │   └── vga/train_prepared_mot.sh       # Training entry for VGA prepared data
 ├── wall_x/
 │   ├── config/                        # Typed config, strict schema, registry, validate CLI
-│   ├── data/backends/                 # x2robot_v2, uni, synthetic_vap, lerobot and legacy backends
+│   ├── data/backends/                 # x2robot_v2, uni, vga_35b, synthetic_vap, lerobot and legacy backends
+│   │   └── vga_35b/                    # VGA-35B event-manifest backend (vga_35b_events)
 │   ├── trainer/
-│   │   ├── adapters/                  # Training-lifecycle adaptation for the three models
+│   │   ├── adapters/                  # Training-lifecycle adaptation for each model
+│   │   │   └── vga_35b_model_adapter.py # VGA-35B two-stage forward and per-event losses
 │   │   ├── fsdp_trainer/              # Shared loop, distributed execution, checkpoint, resume
 │   │   └── metrics/                   # Module timing, FLOPs, MFU
 │   └── model/
 │       ├── vap/                       # joint-v2 model, masks, 4D RoPE, training and sampling
 │       ├── uni/                       # Dual-expert runtime, task roles, five-frame history
-│       └── vga/mot/                   # MoT forward / loss / policy / rolling history
+│       ├── vga/mot/                   # MoT forward / loss / policy / rolling history
+│       └── vga_35b/                    # VGA-35B training module, LoRA / action-expert init, losses, export
 ├── wm-infer/
 │   ├── wm_infer/models/uni/           # uni inference pipeline and multi-route sampling
 │   ├── wm_infer/models/vap/           # VAP single-frame / AR inference and action decoding
 │   ├── wm_infer/models/vga/           # VGA video planning and action prediction
+│   ├── wm_infer/models/vga_35b/        # VGA-35B event pipeline and shared model core
 │   └── wm_infer/configs/models/       # Bundled inference recipes
-├── configs/models/                    # Training recipes for all three models
+├── configs/models/                    # Training recipes for each model
+│   └── vga_35b/                        # VGA-35B stage A (video LoRA) and stage B (action expert) recipes
 ├── third_party/                       # Bundled data/runtime components, DMuon, optional Harrix and licenses
 ├── assets/readme/                     # README figures
 ├── workspace/                         # Minimal example configuration values
@@ -469,7 +488,12 @@ WALL-WM-2.0/
 | VGA joint forward and layer-wise K/V | `wall_x/model/vga/mot/forward.py`, `inference.py` |
 | VGA training inputs and mosaic | `wall_x/model/vga/mot/build_training_inputs.py` |
 | VGA plan caching / replanning / reset | `wall_x/model/vga/mot/policy.py` |
-| Unified inference API for all three models | `wm-infer/wm_infer/api.py`, `wm-infer/wm_infer/models/` |
+| VGA-35B layer-paired action expert and video K/V reading | `wm-infer/wm_infer/models/vga_35b/model.py` |
+| VGA-35B event sampling: video first, then actions | `wm-infer/wm_infer/models/vga_35b/sampler.py`, `pipeline.py` |
+| VGA-35B two-stage training, losses, and Adapter | `wall_x/model/vga_35b/`, `wall_x/trainer/adapters/vga_35b_model_adapter.py` |
+| VGA-35B event data and action slots | `wall_x/data/backends/vga_35b/events.py`, `build.py` |
+| VGA-35B training recipes | `configs/models/vga_35b/stage_a.yaml`, `stage_b.yaml` |
+| Unified inference API for all models | `wm-infer/wm_infer/api.py`, `wm-infer/wm_infer/models/` |
 
 ## ✅ Validation and Quality Boundaries
 
@@ -508,6 +532,7 @@ Tests cover model registration, masks / RoPE, history, losses, checkpoints, infe
 | [Uni Inference](wm-infer/docs/uni.md) | Seven tasks, five-frame history, and output files |
 | [VAP Inference](wm-infer/docs/vap.md) | Action format and history for successive predictions |
 | [VGA Inference](wm-infer/docs/vga.md) | Video planning, successive predictions, and normalization |
+| [VGA-35B Guide](wm-infer/docs/vga-35b.md) | Weight layout, one-event inference, and two-stage training |
 | [Module Performance](docs/module-performance.md) | Per-module timing, FLOPs, and MFU |
 
 ## 🔓 Open-Source Scope and Compatibility
@@ -515,14 +540,15 @@ Tests cover model registration, masks / RoPE, history, losses, checkpoints, infe
 - The repository does not include production data, model weights, private checkpoints, logs, credentials, or runtime outputs.
 - Users must provide and confirm licensing for the external resource bundle required by the VGA production recipe. Private production-data recipes must not be presented as one-command public reproductions.
 - VAP joint-v2 and legacy VAP / hybrid-v1 are not exact same-architecture restore targets. Even same-version checkpoints require optimizer, RNG, data-order, and world-size checks.
-- The default public paths for all three models do not depend on JAX / MXFP8, private storage SDKs, or unpublished tokenizers that are not shipped with the repository. Optional integrations and historical branches are retained as reference source only and are **not in the public validation scope**; they may require external or private dependencies and are not claimed to be installable, numerically equivalent, or performance-validated.
+- The default public paths for all models do not depend on JAX / MXFP8, private storage SDKs, or unpublished tokenizers that are not shipped with the repository. Optional integrations and historical branches are retained as reference source only and are **not in the public validation scope**; they may require external or private dependencies and are not claimed to be installable, numerically equivalent, or performance-validated.
+- The VGA-35B weights and the MiniMax-H3 FL2VA files are licensed under the MiniMax H3 Community License Agreement, which applies only within its Applicable Territory; see the [VGA-35B guide](wm-infer/docs/vga-35b.md#license).
 - Before on-robot deployment, independently validate action statistics, physical units, camera order, history length, chunk / stride, pose anchors, and execution safety constraints.
 
 ## 🤝 Contributing
 
 Contributions are welcome in model architectures, training infrastructure, data backends, inference kernels, numerical validation, and documentation. When modifying the shared Trainer, keep model differences inside Adapters / model packages and complete at least the following:
 
-1. Tiny / core tests for the affected model; shared-infra changes must cover registration and smoke tests for all three models.
+1. Tiny / core tests for the affected model; shared-infra changes must cover registration and smoke tests for all models.
 2. Validate output, gradient, and checkpoint contracts before measuring steady-state throughput.
 3. Do not silently change masks, RoPE, history, data order, RNG, or optimizer parameter layouts.
 4. Do not commit private paths, credentials, data, checkpoints, logs, or runtime artifacts.

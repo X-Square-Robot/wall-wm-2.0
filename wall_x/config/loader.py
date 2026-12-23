@@ -987,6 +987,8 @@ def _validate(config: TrainConfig) -> None:
             "hyperparams.ema_decay checkpoint lifecycle currently requires "
             f"distributed.backend=fsdp2, got {backend!r}"
         )
+    if getattr(config.model, "save_trainable_only", False) and backend != "fsdp2":
+        raise ValueError(f"model.save_trainable_only requires distributed.backend=fsdp2, got {backend!r}")
 
     seed_across_ranks = config.hyperparams.seed_across_ranks
     if seed_across_ranks not in {"auto", "same", "different"}:

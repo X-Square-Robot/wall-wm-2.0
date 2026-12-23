@@ -103,8 +103,26 @@ class VGAConfig(ModelConfig):
                 raise ValueError("kv_reads requires six nonnegative counts summing to 20")
 
 
-MODEL_TYPES = {"uni": UniConfig, "vap": VAPConfig, "vga": VGAConfig}
-DEFAULT_RECIPES = {"uni": "inference", "vga": "teacher"}
+@dataclass(frozen=True)
+class VGA35BConfig(ModelConfig):
+    model_type: str = "vga_35b"
+    seed: int = 1
+    frames: int = 64
+    video_steps: int = 10
+    steps: int = 50
+    action_seed: int = 2
+    dataset_type: Optional[str] = None
+    stats_file: Optional[str] = None
+
+    def validate(self):
+        if not 13 <= self.frames <= 158 or self.video_steps < 1 or self.steps < 1:
+            raise ValueError("VGA-35B requires 13 to 158 frames and positive step counts")
+        if self.dataset_type not in (None, "x2_gripper_h", "x2ex_gripper_h", "x2ex_gripper_g"):
+            raise ValueError(f"dataset_type: unknown VGA-35B embodiment {self.dataset_type!r}")
+
+
+MODEL_TYPES = {"uni": UniConfig, "vap": VAPConfig, "vga": VGAConfig, "vga_35b": VGA35BConfig}
+DEFAULT_RECIPES = {"uni": "inference", "vga": "teacher", "vga_35b": "inference"}
 ALIASES = {"native_flow": "uni", "mllm": "uni", "vapv2": "vap", "wan": "vga"}
 PATH_FIELDS = {"weights", "asset_dir", "model_config", "stats_file", "qwen_dir", "ema_dir"}
 OPTIMIZATION_FIELDS = {"uni": ("tiled", "ordered_kernels"), "vap": ("tiled", "use_kv_cache"),

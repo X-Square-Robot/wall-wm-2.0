@@ -276,6 +276,7 @@ def save_checkpoint(
     frozen_prefixes: Optional[Tuple[str, ...]] = None,
     ema_shadow: Optional[dict] = None,
     epoch_complete: Optional[bool] = None,
+    save_trainable_only: bool = False,
 ) -> None:
     """Save model + optimizer + scheduler + metadata at *ckpt_path*.
 
@@ -328,6 +329,7 @@ def save_checkpoint(
             log_fn=log_fn,
             frozen_prefixes=frozen_prefixes,
             ema_shadow=ema_shadow,
+            save_trainable_only=save_trainable_only,
         )
     else:
         # DDP or unwrapped (fallback).
@@ -1266,6 +1268,7 @@ def _save_fsdp2_full_state_dict(
     log_fn: Callable,
     frozen_prefixes: Optional[Tuple[str, ...]] = None,
     ema_shadow: Optional[dict] = None,
+    save_trainable_only: bool = False,
 ) -> None:
     """Save FSDP2 model + optimizer as rank-0 full state dict.
 
@@ -1275,7 +1278,7 @@ def _save_fsdp2_full_state_dict(
     ``set_state_dict`` with ``broadcast_from_rank0=True`` re-shards from
     rank 0's copy to whatever mesh the new run has.
     """
-    options = StateDictOptions(full_state_dict=True, cpu_offload=True)
+    options = StateDictOptions(full_state_dict=True, cpu_offload=True, ignore_frozen_params=save_trainable_only)
     model_sd, optim_sd = get_state_dict(model, optimizer, options=options)
 
     ema_sd = None

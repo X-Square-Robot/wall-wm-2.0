@@ -26,6 +26,7 @@ def test_core_training_adapters_resolve_from_central_registry():
         "wan": "VGAAdapter",
         "vap": "VAPAdapter",
         "uni": "UniAdapter",
+        "vga_35b": "VGA35BAdapter",
     }
     for model_type, class_name in expected.items():
         adapter_cls = ADAPTER_REGISTRY[model_type]

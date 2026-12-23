@@ -28,6 +28,8 @@ def register_internal_config_plugins() -> None:
     import wall_x.model.vap.config  # noqa: F401
     import wall_x.model.vga.config  # noqa: F401
     import wall_x.model.uni.config  # noqa: F401
+    import wall_x.model.vga_35b.config  # noqa: F401
+    import wall_x.data.backends.vga_35b.config  # noqa: F401
     import wall_x.data.backends.uni.config  # noqa: F401
     import wall_x.data.backends.synthetic_vap  # noqa: F401
     import wall_x.data.backends.synthetic_vap.config  # noqa: F401

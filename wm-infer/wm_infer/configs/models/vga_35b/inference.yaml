@@ -1,0 +1,7 @@
+config_version: 1
+model_type: vga_35b
+frames: 64
+video_steps: 10
+steps: 50
+seed: 1
+action_seed: 2

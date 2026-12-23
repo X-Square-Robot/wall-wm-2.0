@@ -11,6 +11,7 @@ contain training YAML files.
 | VAP | `configs/models/vap/optimized_infra.yaml` | `vap` |
 | uni | `configs/models/uni/optimized_infra.yaml` | `uni` |
 | VGA / Wan-MoT | `configs/models/vga/optimized_infra.yaml` | `wan` |
+| VGA-35B | `configs/models/vga_35b/stage_a.yaml`, `configs/models/vga_35b/stage_b.yaml` | `vga_35b` |
 
 Each recipe includes model, data, distributed, hyperparameter, checkpoint and
 debug settings. Before running, set the model assets, data inputs and output
@@ -21,6 +22,8 @@ Validate a configuration without initializing training:
 "$PYTHON" -m wall_x.config.cli config validate configs/models/vap/optimized_infra.yaml
 "$PYTHON" -m wall_x.config.cli config validate configs/models/uni/optimized_infra.yaml
 "$PYTHON" -m wall_x.config.cli config validate configs/models/vga/optimized_infra.yaml
+"$PYTHON" -m wall_x.config.cli config validate configs/models/vga_35b/stage_a.yaml
+"$PYTHON" -m wall_x.config.cli config validate configs/models/vga_35b/stage_b.yaml
 ```
 
 If the runtime's scripts directory is on `PATH`, the installed `wallx` entry point

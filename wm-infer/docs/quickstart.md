@@ -24,10 +24,11 @@ Run the command for your model from the source directory. The name in brackets s
 | Uni | `python -m pip install '.[uni]'` |
 | VAP | `python -m pip install '.[vap]'` |
 | VGA | `python -m pip install '.[vga]'` |
+| VGA-35B | `python -m pip install '.[vga_35b,fa4]'` |
 
 ### Install from a .whl file
 
-Pass the path to your downloaded `.whl` file. Add `[uni]`, `[vap]` or `[vga]` to install that model's dependencies.
+Pass the path to your downloaded `.whl` file. Add `[uni]`, `[vap]`, `[vga]` or `[vga_35b,fa4]` to install that model's dependencies.
 
 ```bash
 python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
@@ -156,6 +157,10 @@ Each prediction produces a new set of actions.
 | 4 | `window-3.npz` | Build a new plan | `vga-sequence/window-0003/action.npy` |
 
 Run `cat vga-sequence/window-*/run.json` to read each prediction's `replanned` field. A value of `true` means the model generated a new prediction of the upcoming scene on that call. [Use your own inputs and scaling values](vga.md)
+
+## VGA-35B
+
+VGA-35B needs one CUDA GPU and the `vga_35b` and `fa4` extras. At the default 64 frames, a prediction peaks at about 144 GB of GPU memory (`nvidia-smi`). Download the weights from Hugging Face with `hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints`, and the MiniMax-H3 FL2VA assets as described in the [VGA-35B guide](vga-35b.md), which also runs one prediction. Both are licensed under the MiniMax H3 Community License Agreement.
 
 ## Wan assets
 

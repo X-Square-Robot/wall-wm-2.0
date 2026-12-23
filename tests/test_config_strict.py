@@ -182,6 +182,8 @@ def test_wallx_config_validate_success_and_failure(tmp_path, capsys):
         "configs/models/vap/benchmark_infra_test.yaml",
         "configs/models/uni/optimized_infra.yaml",
         "configs/models/vga/optimized_infra.yaml",
+        "configs/models/vga_35b/stage_a.yaml",
+        "configs/models/vga_35b/stage_b.yaml",
     ],
 )
 def test_optimized_recipes_are_strictly_loadable(relative_path, monkeypatch):
@@ -196,6 +198,11 @@ def test_optimized_recipes_are_strictly_loadable(relative_path, monkeypatch):
         "VAP_DATA_CONFIG",
         "VAP_ACTION_STATS",
         "SAVE_PATH",
+        "VGA_35B_ASSETS",
+        "VGA_35B_MANIFEST",
+        "VGA_35B_VIDEOS",
+        "VGA_35B_OUTPUT",
+        "VGA_35B_STAGE_A",
     ):
         monkeypatch.setenv(name, "/tmp")
     monkeypatch.setenv("XSQUARE_ROOT", str(REPO))

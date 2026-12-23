@@ -1,4 +1,4 @@
-"""Generate example observations for local Uni, VAP or VGA inference."""
+"""Generate example observations for local Uni, VAP, VGA or VGA-35B inference."""
 
 import argparse
 from pathlib import Path
@@ -64,7 +64,7 @@ def requests(family, windows, height, width, *, execution_steps=24, stride=2, st
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("family", choices=["uni", "vap", "vga"])
+    parser.add_argument("family", choices=["uni", "vap", "vga", "vga_35b"])
     parser.add_argument("directory", type=Path)
     parser.add_argument("--height", type=int)
     parser.add_argument("--width", type=int)

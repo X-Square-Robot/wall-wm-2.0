@@ -24,10 +24,11 @@ python -m venv .venv
 | Uni | `python -m pip install '.[uni]'` |
 | VAP | `python -m pip install '.[vap]'` |
 | VGA | `python -m pip install '.[vga]'` |
+| VGA-35B | `python -m pip install '.[vga_35b,fa4]'` |
 
 ### 从 .whl 安装
 
-传入下载好的 `.whl` 安装包路径。加上 `[uni]`、`[vap]` 或 `[vga]` 以安装对应模型的依赖。
+传入下载好的 `.whl` 安装包路径。加上 `[uni]`、`[vap]`、`[vga]` 或 `[vga_35b,fa4]` 以安装对应模型的依赖。
 
 ```bash
 python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
@@ -156,6 +157,10 @@ wm-infer run --config vga --weights checkpoints/vga \
 | 第四次 | `window-3.npz` | 根据新观测重新规划 | `vga-sequence/window-0003/action.npy` |
 
 用 `cat vga-sequence/window-*/run.json` 查看每轮的 `replanned` 字段。值为 `true` 表示模型在这一轮重新预测了后续画面。 [使用自己的观测和数值换算参数](vga.zh-CN.md)
+
+## VGA-35B
+
+VGA-35B 需要一张 CUDA GPU，并需安装 `vga_35b` 和 `fa4` 依赖。默认 64 帧时，一次预测的显存峰值约为 144 GB（`nvidia-smi` 读数）。用 `hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints` 从 Hugging Face 下载权重，并按 [VGA-35B 推理指南](vga-35b.zh-CN.md)下载 MiniMax-H3 FL2VA 底座文件；该指南也包含一次预测的步骤。两者都适用 MiniMax H3 Community License Agreement。
 
 ## 下载 Wan 配套文件
 
