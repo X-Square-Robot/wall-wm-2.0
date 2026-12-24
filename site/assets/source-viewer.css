@@ -1,0 +1,22 @@
+html:has(.source-viewer[open]) { overflow: hidden; }
+dialog.source-viewer {
+  width: min(1304px, calc(100vw - 32px), calc((100dvh - 76px) * 1.7527));
+  max-width: none; max-height: none; box-sizing: border-box;
+  position: fixed; inset: 0; padding: 0; margin: auto; overflow: hidden;
+  border: 0; border-radius: 8px; background: #fafaf7; color: #252b26;
+  box-shadow: 0 16px 64px #10161040;
+}
+.source-viewer::backdrop { background: rgb(17 23 21 / 82%); }
+.source-viewer-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 4px 0 16px; min-height: 44px; font: 500 15px/1.3 'Helvetica Neue', Arial, sans-serif;
+}
+.source-viewer-close {
+  display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer;
+  padding: 0; border: 0; color: inherit; background: transparent;
+}
+.source-viewer-close:focus-visible { outline: 2px solid #536957; outline-offset: -5px; }
+.source-viewer-media, .source-viewer-media video { display: block; width: 100%; height: auto; aspect-ratio: 1304 / 744; }
+@media (max-width: 600px) {
+  dialog.source-viewer { width: min(calc(100vw - 12px), calc((100dvh - 60px) * 1.7527)); }
+}

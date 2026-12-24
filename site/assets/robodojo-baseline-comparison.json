@@ -1,0 +1,168 @@
+{
+  "benchmark": "RoboDojo",
+  "metric": "Task-completion score / 100 and success rate (%); higher is better",
+  "scope": "Four-category mean, Open excluded",
+  "source": "RoboDojo leaderboard screenshots provided by the author",
+  "snapshot_received_at": "2026-12-18",
+  "baseline_source_url": "https://robodojo-benchmark.com/leaderboard?bench=sim#news",
+  "task_catalog_url": "https://robodojo-benchmark.com/doc/sim-tasks/",
+  "categories": [
+    {
+      "category": "Generalization",
+      "task_ids": [
+        "stack_bowls",
+        "push_T",
+        "pack_objects_into_box",
+        "fold_clothes",
+        "hang_mugs",
+        "sweep_blocks",
+        "pour_liquid_into_cup",
+        "make_toast",
+        "arrange_largest_number",
+        "sort_nesting_dolls_by_size",
+        "store_laptop_and_headphones",
+        "stack_blocks"
+      ],
+      "task_names": [
+        "Stack bowls",
+        "Push T",
+        "Pack objects into box",
+        "Fold clothes",
+        "Hang mugs",
+        "Sweep blocks",
+        "Pour liquid into cup",
+        "Make toast",
+        "Arrange largest number",
+        "Sort nesting dolls by size",
+        "Store laptop and headphones",
+        "Stack blocks"
+      ],
+      "generalization_includes_random_variants": true,
+      "scores_out_of_100": {
+        "WALL-WM 2.0": 46.01,
+        "WorldScape Policy 2.5": 42.47,
+        "GigaBrain-0.8-WAM": 53.51
+      },
+      "success_rates_percent": {
+        "WALL-WM 2.0": 38.06,
+        "WorldScape Policy 2.5": 36.44,
+        "GigaBrain-0.8-WAM": 46.28
+      }
+    },
+    {
+      "category": "Long-horizon",
+      "task_ids": [
+        "fill_pen_holder",
+        "classify_objects",
+        "put_bottles_into_dustbin",
+        "play_tic_tac_toe",
+        "fill_egg_holder",
+        "organize_table",
+        "make_kong",
+        "play_stacking_toy"
+      ],
+      "task_names": [
+        "Fill pen holder",
+        "Classify objects",
+        "Put bottles into dustbin",
+        "Play tic tac toe",
+        "Fill egg holder",
+        "Organize table",
+        "Make kong",
+        "Play stacking toy"
+      ],
+      "generalization_includes_random_variants": false,
+      "scores_out_of_100": {
+        "WALL-WM 2.0": 57.58,
+        "WorldScape Policy 2.5": 44.55,
+        "GigaBrain-0.8-WAM": 52.04
+      },
+      "success_rates_percent": {
+        "WALL-WM 2.0": 42.25,
+        "WorldScape Policy 2.5": 27.83,
+        "GigaBrain-0.8-WAM": 39.42
+      }
+    },
+    {
+      "category": "Precision",
+      "task_ids": [
+        "fasten_screws",
+        "plug_in_charger",
+        "insert_tubes",
+        "pour_balls_into_vase",
+        "play_Xylophone",
+        "deposit_coin",
+        "insert_key",
+        "build_tower"
+      ],
+      "task_names": [
+        "Fasten screws",
+        "Plug in charger",
+        "Insert tubes",
+        "Pour balls into vase",
+        "Play xylophone",
+        "Deposit coin",
+        "Insert key",
+        "Build tower"
+      ],
+      "generalization_includes_random_variants": false,
+      "scores_out_of_100": {
+        "WALL-WM 2.0": 44.7,
+        "WorldScape Policy 2.5": 44.26,
+        "GigaBrain-0.8-WAM": 42.82
+      },
+      "success_rates_percent": {
+        "WALL-WM 2.0": 38.17,
+        "WorldScape Policy 2.5": 36.0,
+        "GigaBrain-0.8-WAM": 33.25
+      }
+    },
+    {
+      "category": "Memory",
+      "task_ids": [
+        "cover_blocks",
+        "match_and_pick_from_conveyor",
+        "swap_blocks",
+        "swap_T",
+        "press_by_number",
+        "imitate_sorting_sequence"
+      ],
+      "task_names": [
+        "Cover blocks",
+        "Match and pick from conveyor",
+        "Swap blocks",
+        "Swap T",
+        "Press by number",
+        "Imitate sorting sequence"
+      ],
+      "generalization_includes_random_variants": false,
+      "scores_out_of_100": {
+        "WALL-WM 2.0": 69.68,
+        "WorldScape Policy 2.5": 62.94,
+        "GigaBrain-0.8-WAM": 55.28
+      },
+      "success_rates_percent": {
+        "WALL-WM 2.0": 69.33,
+        "WorldScape Policy 2.5": 62.22,
+        "GigaBrain-0.8-WAM": 55.11
+      }
+    }
+  ],
+  "four_category_mean": {
+    "WALL-WM 2.0": 54.49,
+    "WorldScape Policy 2.5": 48.56,
+    "GigaBrain-0.8-WAM": 50.91
+  },
+  "four_category_mean_success_rate_percent": {
+    "WALL-WM 2.0": 46.95,
+    "WorldScape Policy 2.5": 40.62,
+    "GigaBrain-0.8-WAM": 43.52
+  },
+  "rounding": "The table uses the leaderboard snapshot values, including the published Avg. (w/o Open).",
+  "snapshot_received_at_by_method": {
+    "WALL-WM 2.0": "2026-12-11",
+    "WorldScape Policy 2.5": "2026-12-18",
+    "GigaBrain-0.8-WAM": "2026-12-11"
+  },
+  "method_type": "WAM"
+}

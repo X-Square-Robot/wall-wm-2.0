@@ -1,0 +1,272 @@
+{
+  "title": "Real-world manipulation comparison",
+  "metric": "Task score / 100 and success rate (%)",
+  "source": {
+    "model": "WALL-OSS-0.5",
+    "total_score_out_of_1500": 864.8,
+    "mean_task_success_rate_percent": 34.0
+  },
+  "note": "Scores and success rates are based on the corresponding evaluation result tables. Trial counts are not reported.",
+  "model_order": [
+    "WALL-WM 2.0",
+    "WALL-OSS-0.5",
+    "π0.5"
+  ],
+  "groups": [
+    {
+      "name": "Execution",
+      "tasks": [
+        {
+          "task": "Put a spoon in a bowl",
+          "scores": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 80,
+            "π0.5": 43
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 70,
+            "π0.5": 10
+          },
+          "source_task_id": "put_spoon_to_bowl"
+        },
+        {
+          "task": "Place items in a basket",
+          "scores": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 74.8,
+            "π0.5": 37
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 30,
+            "π0.5": 10
+          },
+          "source_task_id": "pick_items_into_basket"
+        },
+        {
+          "task": "Place blocks on matching colors",
+          "scores": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 96,
+            "π0.5": 42
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 90,
+            "π0.5": 30
+          },
+          "source_task_id": "put_blocks_to_color"
+        },
+        {
+          "task": "Place glasses on a shelf",
+          "scores": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 66,
+            "π0.5": 87
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 60,
+            "π0.5": 70
+          },
+          "source_task_id": "put_glasses_on_woodshelf"
+        },
+        {
+          "task": "Place a ring on a rod",
+          "scores": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 91,
+            "π0.5": 60
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 70,
+            "π0.5": 20
+          },
+          "source_task_id": "put_ring_onto_rod"
+        },
+        {
+          "task": "Plug in a power cord",
+          "scores": {
+            "WALL-WM 2.0": 74,
+            "WALL-OSS-0.5": 50,
+            "π0.5": 21
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 20,
+            "WALL-OSS-0.5": 0,
+            "π0.5": 0
+          },
+          "source_task_id": "insert_wireline"
+        },
+        {
+          "task": "Put items into drawers",
+          "scores": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 52,
+            "π0.5": 7
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 10,
+            "π0.5": 0
+          },
+          "source_task_id": "put_items_into_drawer"
+        },
+        {
+          "task": "Arrange cups in an inverted triangle",
+          "scores": {
+            "WALL-WM 2.0": 98,
+            "WALL-OSS-0.5": 58,
+            "π0.5": 18
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 90,
+            "WALL-OSS-0.5": 20,
+            "π0.5": 0
+          },
+          "source_task_id": "arrange_cup_inverted_triangle"
+        },
+        {
+          "task": "Pour water from a bottle",
+          "scores": {
+            "WALL-WM 2.0": 58,
+            "WALL-OSS-0.5": 19,
+            "π0.5": 19
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 10,
+            "WALL-OSS-0.5": 0,
+            "π0.5": 0
+          },
+          "source_task_id": "pour_water_from_bottle"
+        },
+        {
+          "task": "Put stationery in a pencil case",
+          "scores": {
+            "WALL-WM 2.0": 27,
+            "WALL-OSS-0.5": 18.5,
+            "π0.5": 16
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 0,
+            "WALL-OSS-0.5": 0,
+            "π0.5": 0
+          },
+          "source_task_id": "put_stationery_in_case"
+        }
+      ]
+    },
+    {
+      "name": "Semantic",
+      "tasks": [
+        {
+          "task": "Sort headphones",
+          "scores": {
+            "WALL-WM 2.0": 90,
+            "WALL-OSS-0.5": 82,
+            "π0.5": 73
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 90,
+            "WALL-OSS-0.5": 80,
+            "π0.5": 70
+          },
+          "source_task_id": "sort_headphone"
+        },
+        {
+          "task": "Pair up items",
+          "scores": {
+            "WALL-WM 2.0": 88.5,
+            "WALL-OSS-0.5": 44.5,
+            "π0.5": 51.5
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 80,
+            "WALL-OSS-0.5": 10,
+            "π0.5": 30
+          },
+          "source_task_id": "pair_up_items"
+        },
+        {
+          "task": "Place fruit in a basket",
+          "scores": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 86,
+            "π0.5": 94
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 100,
+            "WALL-OSS-0.5": 70,
+            "π0.5": 80
+          },
+          "source_task_id": "pick_fruits_into_basket"
+        },
+        {
+          "task": "Classify items by shape",
+          "scores": {
+            "WALL-WM 2.0": 91,
+            "WALL-OSS-0.5": 31,
+            "π0.5": 63
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 70,
+            "WALL-OSS-0.5": 0,
+            "π0.5": 40
+          },
+          "source_task_id": "classify_items_as_shape"
+        },
+        {
+          "task": "Press buttons in order",
+          "scores": {
+            "WALL-WM 2.0": 76,
+            "WALL-OSS-0.5": 16,
+            "π0.5": 13
+          },
+          "success_rates_percent": {
+            "WALL-WM 2.0": 50,
+            "WALL-OSS-0.5": 0,
+            "π0.5": 0
+          },
+          "source_task_id": "press_button_in_order"
+        }
+      ]
+    }
+  ],
+  "overall": {
+    "task_count": 15,
+    "aggregation": "Total score sums the 15 task scores. Mean score and success rate weight the 15 tasks equally. The mean success rate is an average across tasks.",
+    "success_rate_note": "The reported success rates are the equal-weight means of the 15 supplied task success rates for each method.",
+    "results": [
+      {
+        "model": "WALL-WM 2.0",
+        "success_rate_percent": 74.0,
+        "mean_score_out_of_100": 86.83,
+        "total_score_out_of_1500": 1302.5
+      },
+      {
+        "model": "WALL-OSS-0.5",
+        "success_rate_percent": 34.0,
+        "mean_score_out_of_100": 57.65,
+        "total_score_out_of_1500": 864.8
+      },
+      {
+        "model": "π0.5",
+        "success_rate_percent": 24.0,
+        "mean_score_out_of_100": 42.97,
+        "total_score_out_of_1500": 644.5
+      }
+    ]
+  },
+  "wall_wm_source": {
+    "model": "WALL-WM 2.0",
+    "evaluation_date": null,
+    "trial_counts": null
+  },
+  "pi05_source": {
+    "model": "π0.5",
+    "total_score_out_of_1500": 644.5,
+    "mean_task_success_rate_percent": 24.0
+  }
+}

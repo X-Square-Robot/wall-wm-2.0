@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pretraining from Multiple Sources · WALL-WM 2.0</title>
+<link rel="stylesheet" href="source-viewer.css?v=4">
+<style>
+  :root { color-scheme: light; background: #fafaf7; }
+  body { margin: 0; }
+  .diagram { position: relative; max-width: 1728px; margin: 0 auto; }
+  .diagram > svg { display: block; width: 100%; height: auto; }
+  /* Match the footprints of the three source cards in the SVG below. */
+  .montages {
+    position: absolute; inset: calc(70 / 644 * 100%) calc(32 / 1152 * 100%) auto;
+    height: calc(306 / 644 * 100%); display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(40 / 1088 * 100%);
+  }
+  .source-card {
+    position: relative; border: 0; border-radius: 8px; background: transparent;
+    padding: 0; cursor: zoom-in; color: #556156;
+  }
+  .source-card:focus-visible { outline: 2px solid #536957; outline-offset: 2px; }
+  .source-card::after {
+    content: ""; width: 15px; height: 15px; position: absolute; top: 6%; right: 5%; opacity: .65;
+    background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23425047' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4h5v5m0-5-5 5M9 16H4v-5m0 5 5-5'/%3E%3C/svg%3E");
+  }
+  .source-card:is(:hover,:focus-visible)::after { opacity: 1; }
+  .source-card video {
+    position: absolute; display: block; pointer-events: none; top: calc(79 / 306 * 100%);
+    left: calc(14 / 336 * 100%); width: calc(308 / 336 * 100%); aspect-ratio: 1304 / 744;
+    height: auto; border-radius: 4px; background: #eaeae4;
+  }
+  .compact-flow {display:none}
+  @media (max-width:619px) {
+    .diagram {color:#282e29;font:14px/1.35 'Helvetica Neue',Arial,sans-serif}
+    .diagram>svg {display:none}
+    .montages {position:static;grid-template-columns:1fr;gap:8px;height:auto}
+    .source-card {
+      display:grid;grid-template-columns:clamp(84px,32%,150px) 1fr;column-gap:12px;align-items:center;
+      background:#edf1e7;border:1px solid #cbd5bb;padding:8px 24px 8px 8px;
+      text-align:left;font:inherit;color:inherit;
+    }
+    .source-card:nth-child(2) {background:#f4efe4;border-color:#dbd0ba}
+    .source-card:nth-child(3) {background:#e8eef0;border-color:#bacbd2}
+    .source-card::before {content:attr(data-title);font-weight:550;align-self:end}
+    .source-card::after {top:8px;right:6px}
+    .source-card video {position:static;grid-area:1/1/3/2;width:100%}
+    .source-card small {align-self:start;display:block;margin-top:3px;color:#5b645c;font-size:12px}
+    .compact-flow {display:grid;grid-template-columns:1fr 1fr;gap:22px 8px;margin-top:20px;text-align:center}
+    .compact-flow>* {position:relative;display:grid;align-items:center;padding:10px 3px;border:1px solid #d2d7cb;border-radius:6px}
+    .compact-flow strong {grid-column:1/-1;background:#f1f2ec;font-weight:550}
+    .compact-flow strong::before {content:'↓';position:absolute;left:50%;top:-21px;transform:translateX(-50%);color:#717d73}
+    .compact-flow strong::after {content:'';position:absolute;top:100%;left:50%;height:11px;border-left:1px solid #99a095}
+    .compact-flow span {background:#f5e8e1;border-color:#dcbcb0;font-size:13px}
+    .compact-flow span+span {background:#e8eef0;border-color:#bacbd2}
+    .compact-flow span::before {content:'';position:absolute;left:50%;width:calc(50% + 6px);bottom:100%;height:11px;border:solid #99a095;border-width:1px 0 0 1px}
+    .compact-flow span+span::before {left:auto;right:50%;border-width:1px 1px 0 0}
+  }
+  @media (min-width:620px) {.source-card small {display:none}}
+</style>
+</head>
+<body>
+<main class="diagram">
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="644" viewBox="0 0 1152 644" role="img" aria-labelledby="title desc">
+<title id="title">WALL-WM 2.0 — Pretraining from Multiple Sources</title>
+<desc id="desc">Egocentric video, UMI demonstrations, and X2 robot data converge in shared video-action learning, supporting action generation and video prediction. Each montage shows examples from its data source.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 8 8" refX="6.3" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#8b9387"/></marker>
+<style>
+text{font-family:'Helvetica Neue',Arial,sans-serif;fill:#282e29}
+.heading{font-size:24px;font-weight:500;letter-spacing:-.3px}
+.label{font-size:23px;font-weight:500;letter-spacing:-.25px}
+.secondary{font-size:16px;fill:#737b71}
+.source{font-family:'Courier New',monospace;font-size:13px;letter-spacing:1.3px}
+.wire{fill:none;stroke:#8b9387;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</defs>
+<rect width="1152" height="644" fill="#fafaf7"/>
+<text x="32" y="36" class="heading">Multiple sources. Shared learning.</text>
+<text x="1120" y="34" text-anchor="end" font-size="16" letter-spacing="1" font-weight="500" fill="#626b60">WALL-WM 2.0</text>
+
+<rect x="32" y="70" width="336" height="306" rx="12" fill="#edf1e7" stroke="#cbd5bb" stroke-width="1.3"/>
+<text x="56" y="102" class="source" style="fill:#79886d">EGO</text><text x="56" y="133" class="label">Egocentric video</text><text x="200" y="352" text-anchor="middle" class="secondary">First-person observations</text>
+<rect x="408" y="70" width="336" height="306" rx="12" fill="#f4efe4" stroke="#dbd0ba" stroke-width="1.3"/>
+<text x="432" y="102" class="source" style="fill:#9b8b6d">UMI</text><text x="432" y="133" class="label">UMI demonstrations</text><text x="576" y="352" text-anchor="middle" class="secondary">Manipulation experience</text>
+<rect x="784" y="70" width="336" height="306" rx="12" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="808" y="102" class="source" style="fill:#7f98a5">X2</text><text x="808" y="133" class="label">X2 robot data</text><text x="952" y="352" text-anchor="middle" class="secondary">Robot interaction</text>
+<g transform="translate(0 64)">
+<!-- Sources enter one learning framework; no dataset ratios are implied. -->
+<path d="M200 312v25q0 7 7 7h738q7 0 7-7v-25M576 312v32" class="wire"/>
+<path d="M576 344v20" class="wire" marker-end="url(#arrow)"/>
+<rect x="248" y="372" width="656" height="64" rx="10" fill="#f1f2ec" stroke="#d2d7cb" stroke-width="1.3"/>
+<text x="576" y="412" text-anchor="middle" font-size="26" font-weight="500" letter-spacing="-.3">Shared video-action learning</text>
+<path d="M576 436v26H403v20" class="wire" marker-end="url(#arrow)"/>
+<path d="M576 462h173v20" class="wire" marker-end="url(#arrow)"/>
+<rect x="248" y="490" width="310" height="62" rx="10" fill="#f5e8e1" stroke="#dcbcb0" stroke-width="1.3"/>
+<text x="403" y="528" text-anchor="middle" class="label">Action generation</text>
+<rect x="594" y="490" width="310" height="62" rx="10" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="749" y="528" text-anchor="middle" class="label">Video prediction</text>
+</g>
+</svg>
+<div class="montages">
+  <button type="button" class="source-card" data-title="Egocentric video" data-full="data-source-ego-full.mp4" aria-label="Enlarge Egocentric video" aria-haspopup="dialog">
+    <video muted playsinline loop preload="none" poster="data-source-ego-preview.jpg" src="data-source-ego-preview.mp4" width="520" height="296" aria-hidden="true"></video>
+    <small>First-person observations</small>
+  </button>
+  <button type="button" class="source-card" data-title="UMI demonstrations" data-full="data-source-umi-full.mp4" aria-label="Enlarge UMI demonstrations" aria-haspopup="dialog">
+    <video muted playsinline loop preload="none" poster="data-source-umi-preview.jpg" src="data-source-umi-preview.mp4" width="520" height="296" aria-hidden="true"></video>
+    <small>Manipulation experience</small>
+  </button>
+  <button type="button" class="source-card" data-title="X2 robot data" data-full="data-source-x2-full.mp4" aria-label="Enlarge X2 robot data" aria-haspopup="dialog">
+    <video muted playsinline loop preload="none" poster="data-source-x2-preview.jpg" src="data-source-x2-preview.mp4" width="520" height="296" aria-hidden="true"></video>
+    <small>Robot interaction</small>
+  </button>
+</div>
+<div class="compact-flow">
+  <strong>Shared video-action learning</strong>
+  <span>Action generation</span><span>Video prediction</span>
+</div>
+</main>
+<template id="viewer-template">
+  <dialog class="source-viewer" aria-labelledby="source-viewer-title">
+    <header class="source-viewer-bar">
+      <span id="source-viewer-title"></span>
+      <button type="button" class="source-viewer-close" aria-label="Close enlarged view" autofocus>
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true"><path d="m5 5 10 10m0-10L5 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="source-viewer-media"></div>
+  </dialog>
+</template>
+<script>
+  // Show the dialog in the article viewport, including when opened from the embedded diagram.
+  const host = window.frameElement?.ownerDocument || document;
+  const frame = window.frameElement;
+  if (frame) {
+    new ResizeObserver(([entry]) => {
+      frame.style.setProperty('--source-height', Math.ceil(entry.contentRect.height) + 'px');
+    }).observe(document.querySelector('.diagram'));
+  }
+  const viewer = host.importNode(document.querySelector('#viewer-template').content.firstElementChild, true);
+  host.body.append(viewer);
+  const media = viewer.querySelector('.source-viewer-media');
+  let selected;
+  const previews = new IntersectionObserver(entries => {
+    for (const {target: clip, isIntersecting} of entries) {
+      if (isIntersecting) clip.play().catch(() => {});
+      else clip.pause();
+    }
+  });
+
+  for (const card of document.querySelectorAll('.source-card')) {
+    const clip = card.querySelector('video');
+    previews.observe(clip);
+    card.addEventListener('click', () => {
+      selected = card;
+      viewer.querySelector('#source-viewer-title').textContent = card.dataset.title;
+
+      // The dialog belongs to the parent page, so use absolute asset URLs.
+      const full = host.createElement('video');
+      full.muted = full.loop = full.playsInline = true;
+      full.setAttribute('aria-label', card.dataset.title);
+      full.poster = clip.poster;
+      full.src = new URL(card.dataset.full, document.baseURI).href;
+      media.replaceChildren(full);
+      viewer.showModal();
+      full.play().catch(() => {});
+    });
+  }
+
+  viewer.querySelector('button').addEventListener('click', () => viewer.close());
+  viewer.addEventListener('click', event => {
+    if (event.target === viewer) viewer.close();
+  });
+  viewer.addEventListener('close', () => {
+    if (viewer.open) return;
+    const full = media.querySelector('video');
+    full.pause();
+    full.removeAttribute('src');
+    full.load();
+    media.replaceChildren();
+    selected.focus({preventScroll: true});
+  });
+</script>
+</body>
+</html>

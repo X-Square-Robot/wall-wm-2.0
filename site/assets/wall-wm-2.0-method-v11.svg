@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="724" viewBox="0 0 1152 724" role="img" aria-labelledby="title desc">
+<title id="title">WALL-WM-2.0-VAP — Native Video-Action Pretraining</title>
+<desc id="desc">The lower row shows the full example input sequence of language and visual context, actions, and video. Only the closed-loop timeline above the experts animates. Joint self-attention connects action and video experts. In the closed-loop animation the first frame I conditions the prediction of A_t. After execution, the action and the new video observation V_t enter the context for predicting A_(t+1). The local window then advances to subsequent action and observation pairs.</desc>
+<defs>
+ <marker id="arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8Z" fill="#717d76"/></marker>
+ <style>
+ .action-ink {fill:#a8442b}
+ .video-ink {fill:#305f7b}
+ .context-ink {fill:#4d6857}
+ .action-card {fill:#fbf1eb;stroke:#ddb3a2}
+ .video-card {fill:#eef5f8;stroke:#a6c0ce}
+ .context-card {fill:#eff4ef;stroke:#c1d0c4}
+ .neutral-card {fill:#f4f4f0;stroke:#d5d8d0}
+ text{font-family:'Helvetica Neue',Arial,sans-serif;fill:#282e29}
+ .heading{font-size:23px;font-weight:500;letter-spacing:-.5px}
+ .label{font-size:22px;font-weight:500;letter-spacing:-.2px}
+ .secondary{font-size:16px;fill:#59675c}
+ .math{font-family:Georgia,'Times New Roman',serif;font-size:29px;font-style:italic}
+ .sub{font-size:17px;baseline-shift:sub}
+ .wire{fill:none;stroke:#717d76;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+ .soft-wire{fill:none;stroke:#c9cec4;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+ .icon{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ /* The static pose illustrates one complete feedback step in reduced motion and in print. */
+ .frame-token use{fill:#eff4ef;stroke:#c1d0c4}
+ .action-token use{fill:#fbf1eb;stroke:#ddb3a2}
+ .video-token use{fill:#eef5f8;stroke:#a6c0ce}
+ .role{font-size:15px}
+ .role.prediction-role{font-weight:600}
+ .history{opacity:.38}
+ .step{opacity:0}
+ .still-step{opacity:1}
+ .local-window{transform:translateX(186px)}
+ @media screen and (prefers-reduced-motion:no-preference){
+   .step{opacity:0;animation:show-step 16s steps(1,end) var(--start) infinite}
+   .prediction{opacity:0;animation:reveal-action 16s linear var(--start) infinite}
+   .local-window{animation:slide-window 16s ease-in-out infinite}
+ }
+ @keyframes show-step{0%{opacity:1}25%,100%{opacity:0}}
+ @keyframes reveal-action{0%,5%{opacity:0}8%,100%{opacity:1}}
+ @keyframes slide-window{
+   0%,25%{transform:translateX(54px);width:256px}
+   28%,50%{transform:translateX(186px);width:388px}
+   53%,75%{transform:translateX(450px);width:388px}
+   78%,100%{transform:translateX(714px);width:388px}
+ }
+ </style>
+</defs>
+<rect width="1152" height="724" fill="#fafaf7"/>
+<text x="32" y="44" class="heading">Native Video-Action Pretraining</text>
+<text x="1120" y="42" text-anchor="end" font-size="18" font-weight="500" letter-spacing="1" fill="#626b60">WALL-WM-2.0-VAP</text>
+<path d="M32 63H1120" stroke="#dce0d6"/>
+<!-- One shared modeling space; no gradients or shadows. -->
+<rect x="32" y="86" width="1088" height="428" rx="16" fill="#fdfdfb" stroke="#d6dbd1" stroke-width="1.4"/>
+<!-- Each four-second beat receives feedback first, then reveals one predicted action. -->
+<defs>
+  <rect id="tile" x="-52" y="141" width="104" height="53" rx="8" stroke-width="1.4"/>
+  <g id="first-frame" class="frame-token" transform="translate(116)">
+    <use href="#tile"/><text class="math context-ink" y="176">I</text>
+    <text class="role context-ink" y="214">First frame</text>
+  </g>
+  <g id="action-t" class="action-token"><use href="#tile"/><text class="math action-ink" y="176">A<tspan class="sub">t</tspan></text></g>
+  <g id="action-t1" class="action-token"><use href="#tile"/><text class="math action-ink" y="176">A<tspan class="sub">t+1</tspan></text></g>
+  <g id="action-t2" class="action-token"><use href="#tile"/><text class="math action-ink" y="176">A<tspan class="sub">t+2</tspan></text></g>
+  <g id="action-t3" class="action-token"><use href="#tile"/><text class="math action-ink" y="176">A<tspan class="sub">t+3</tspan></text></g>
+  <g id="video-t" class="video-token"><use href="#tile"/><text class="math video-ink" y="176">V<tspan class="sub">t</tspan></text></g>
+  <g id="video-t1" class="video-token"><use href="#tile"/><text class="math video-ink" y="176">V<tspan class="sub">t+1</tspan></text></g>
+  <g id="video-t2" class="video-token"><use href="#tile"/><text class="math video-ink" y="176">V<tspan class="sub">t+2</tspan></text></g>
+  <text id="executed" class="role action-ink" y="214">Executed</text>
+  <text id="observed" class="role video-ink" y="214">Observed</text>
+  <text id="predict" class="role prediction-role action-ink" y="214">Predict</text>
+  <path id="next-token" d="M-72 167h13" class="wire" marker-end="url(#arrow)"/>
+  <g id="feedback-t">
+    <g transform="translate(248)"><use href="#next-token"/><use href="#action-t"/><use href="#executed"/></g>
+    <g transform="translate(380)"><use href="#next-token"/><use href="#video-t"/><use href="#observed"/></g>
+  </g>
+  <g id="feedback-t1">
+    <g transform="translate(512)"><use href="#next-token"/><use href="#action-t1"/><use href="#executed"/></g>
+    <g transform="translate(644)"><use href="#next-token"/><use href="#video-t1"/><use href="#observed"/></g>
+  </g>
+  <g id="feedback-t2">
+    <g transform="translate(776)"><use href="#next-token"/><use href="#action-t2"/><use href="#executed"/></g>
+    <g transform="translate(908)"><use href="#next-token"/><use href="#video-t2"/><use href="#observed"/></g>
+  </g>
+</defs>
+<text x="66" y="114" class="secondary" style="fill:#4f594d">Closed-loop inference</text>
+<text x="1095" y="114" text-anchor="end" class="secondary">Local window →</text>
+<rect class="local-window" x="0" y="130" width="388" height="94" rx="11" fill="none" stroke="#717d76" stroke-width="1.5"/>
+<g id="inference-timeline" text-anchor="middle">
+  <g class="step" style="--start:0s">
+    <use href="#first-frame"/>
+    <g class="prediction" transform="translate(248)"><use href="#next-token"/><use href="#action-t"/><use href="#predict"/></g>
+  </g>
+  <g class="step still-step" style="--start:4s">
+    <use class="history" href="#first-frame"/><use href="#feedback-t"/>
+    <g class="prediction" transform="translate(512)"><use href="#next-token"/><use href="#action-t1"/><use href="#predict"/></g>
+  </g>
+  <g class="step" style="--start:8s">
+    <g class="history"><use href="#first-frame"/><use href="#feedback-t"/></g><use href="#feedback-t1"/>
+    <g class="prediction" transform="translate(776)"><use href="#next-token"/><use href="#action-t2"/><use href="#predict"/></g>
+  </g>
+  <g class="step" style="--start:12s">
+    <g class="history"><use href="#first-frame"/><use href="#feedback-t"/><use href="#feedback-t1"/></g><use href="#feedback-t2"/>
+    <g class="prediction" transform="translate(1040)"><use href="#next-token"/><use href="#action-t3"/><use href="#predict"/></g>
+  </g>
+</g>
+<path d="M104 226v5q0 7 7 7h910q7 0 7-7v-5" class="soft-wire"/>
+<path d="M293 270v-12h522v12M576 258v-16" class="wire"/>
+<path d="M576 255v-13" class="wire" marker-end="url(#arrow)"/>
+
+<rect x="66" y="270" width="454" height="53" rx="9" class="action-card" stroke-width="1.3"/>
+<text x="293" y="304" text-anchor="middle" class="label action-ink">Action expert</text>
+<rect x="576" y="270" width="478" height="53" rx="9" class="video-card" stroke-width="1.3"/>
+<text x="815" y="304" text-anchor="middle" class="label video-ink">Video expert</text>
+<path d="M293 350v-23" class="wire" marker-end="url(#arrow)"/><path d="M815 350v-23" class="wire" marker-end="url(#arrow)"/>
+<rect x="66" y="350" width="988" height="48" rx="9" class="neutral-card" stroke-width="1.3"/>
+<text x="560" y="381" text-anchor="middle" class="label" >Joint self-attention</text>
+<g id="input-tokens">
+<rect x="66" y="443" width="112" height="50" rx="8" class="neutral-card" stroke-width="1.3"/>
+<text x="122.0" y="477.0" text-anchor="middle" class="math">T</text>
+<path d="M122 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="210" y="443" width="112" height="50" rx="8" class="context-card" stroke-width="1.3"/>
+<text x="266.0" y="477.0" text-anchor="middle" class="math context-ink">M</text>
+<path d="M266 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="354" y="443" width="112" height="50" rx="8" class="context-card" stroke-width="1.3"/>
+<text x="410.0" y="477.0" text-anchor="middle" class="math context-ink">I</text>
+<path d="M410 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="498" y="443" width="112" height="50" rx="8" class="action-card" stroke-width="1.3"/>
+<text x="554.0" y="477.0" text-anchor="middle" class="math action-ink">A<tspan class="sub">t</tspan></text>
+<path d="M554 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="642" y="443" width="112" height="50" rx="8" class="video-card" stroke-width="1.3"/>
+<text x="698.0" y="477.0" text-anchor="middle" class="math video-ink">V<tspan class="sub">t</tspan></text>
+<path d="M698 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="786" y="443" width="112" height="50" rx="8" class="action-card" stroke-width="1.3"/>
+<text x="842.0" y="477.0" text-anchor="middle" class="math action-ink">A<tspan class="sub">t+1</tspan></text>
+<path d="M842 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="930" y="443" width="112" height="50" rx="8" class="video-card" stroke-width="1.3"/>
+<text x="986.0" y="477.0" text-anchor="middle" class="math video-ink">V<tspan class="sub">t+1</tspan></text>
+<path d="M986 437v-33" class="wire" marker-end="url(#arrow)"/>
+<text x="1067" y="476" font-size="29" fill="#59675c">⋯</text>
+</g>
+<path d="M162 548v-29" class="wire" marker-end="url(#arrow)"/>
+<path d="M438 548v-29" class="wire" marker-end="url(#arrow)"/>
+<path d="M714 548v-29" class="wire" marker-end="url(#arrow)"/>
+<path d="M990 548v-29" class="wire" marker-end="url(#arrow)"/>
+<rect x="32" y="548" width="260" height="144" rx="10" class="neutral-card" stroke-width="1.3"/>
+<text x="52" y="580" text-anchor="start" class="label" >Language context</text>
+<rect x="308" y="548" width="260" height="144" rx="10" class="context-card" stroke-width="1.3"/>
+<text x="328" y="580" text-anchor="start" class="label context-ink">Visual context</text>
+<rect x="584" y="548" width="260" height="144" rx="10" class="action-card" stroke-width="1.3"/>
+<text x="604" y="580" text-anchor="start" class="label action-ink">Action</text>
+<rect x="860" y="548" width="260" height="144" rx="10" class="video-card" stroke-width="1.3"/>
+<text x="880" y="580" text-anchor="start" class="label video-ink">Video</text>
+<text x="162" y="637" text-anchor="middle" class="secondary" style="font-size:20px;fill:#59675c">Pick up the block.</text>
+<!-- Input examples follow the instruction in the language card: pick up the block. -->
+<defs>
+  <g id="pickup-block" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+    <path d="m0 0 9-4 9 4-9 4Z" fill="#e2eaf0"/>
+    <path d="m0 0 9 4v10l-9-4Z" fill="#c7d6de"/>
+    <path d="m9 4 9-4v10l-9 4Z" fill="#adbfcc"/>
+  </g>
+  <g id="pickup-gripper" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0-17v8m-10 9v-9h20v9"/>
+  </g>
+  <g id="pickup-frame">
+    <rect width="61" height="57" rx="5" fill="#f6f8f8" stroke="#adbec6" stroke-width="1.4"/>
+    <path d="M7 46h47" stroke="#c1ced3" stroke-width="1.4"/>
+  </g>
+</defs>
+<g id="visual-context-example">
+  <g stroke="#4d6857" stroke-width="1.6" stroke-linejoin="round">
+    <rect x="359" y="602" width="49" height="32" rx="4" fill="#dce4d5"/>
+    <rect x="354" y="607" width="49" height="32" rx="4" fill="#e9eee3"/>
+    <rect x="349" y="612" width="49" height="32" rx="4" fill="#f9faf5"/>
+    <path d="m356 638 10-10 6 5 7-7 11 12" fill="none"/>
+    <circle cx="362" cy="620" r="2" fill="#4d6857" stroke="none"/>
+    <rect x="464" y="604" width="62" height="40" rx="5" fill="#f9faf5"/>
+    <path d="m490 613 13 8-13 8Z" fill="#4d6857" stroke="none"/>
+    <path d="M471 637h48" stroke="#c4ceba"/>
+    <path d="M471 637h19"/>
+  </g>
+  <g text-anchor="middle" font-size="15" style="fill:#4d6857">
+    <text x="378" y="667" fill="inherit">Memory</text>
+    <text x="495" y="667" fill="inherit">Reference video</text>
+  </g>
+</g>
+<g id="action-trajectory" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M610 657h207" stroke="#dfcbc1" stroke-width="1.4"/>
+  <path d="M618 650C645 650 650 642 670 639S704 639 721 627S758 605 799 605"
+        stroke="#a8442b" stroke-width="3"/>
+  <g fill="#fffaf6" stroke="#a8442b" stroke-width="2.2">
+    <circle cx="618" cy="650" r="5"/><circle cx="670" cy="639" r="4.5"/>
+    <circle cx="721" cy="627" r="4.5"/>
+  </g>
+  <path d="m798 598 13 7-13 7Z" fill="#a8442b"/>
+</g>
+<g id="video-sequence" color="#305f7b">
+  <g transform="translate(885 601)">
+    <use href="#pickup-frame"/>
+    <use href="#pickup-gripper" x="27" y="23"/>
+    <use href="#pickup-block" x="21" y="32"/>
+  </g>
+  <g transform="translate(959 601)">
+    <use href="#pickup-frame"/>
+    <use href="#pickup-gripper" x="30" y="35"/>
+    <use href="#pickup-block" x="21" y="32"/>
+  </g>
+  <g transform="translate(1033 601)">
+    <use href="#pickup-frame"/>
+    <use href="#pickup-gripper" x="30" y="23"/>
+    <use href="#pickup-block" x="21" y="20"/>
+  </g>
+</g>
+</svg>

@@ -1,0 +1,73 @@
+{
+  "benchmark": "RoboDojo",
+  "model": "WALL-WM 2.0",
+  "scope": "Four-category subset; Open excluded. Not the full benchmark overall.",
+  "metric_definitions": {
+    "score_out_of_100": "Task completion score, including partial credit; higher is better.",
+    "success_rate_percent": "Fraction of fully successful episodes, averaged within tasks and categories; higher is better."
+  },
+  "aggregation": "Within-category task macro; Generalization is the equal-weight mean of standard and random; overall is the equal-weight mean of four categories, computed before rounding.",
+  "categories": [
+    {
+      "category": "Generalization",
+      "episodes": 600,
+      "score_out_of_100": 35.21666666666667,
+      "success_rate_percent": 28.999999999999996
+    },
+    {
+      "category": "Long-horizon",
+      "episodes": 400,
+      "score_out_of_100": 49.675000000000004,
+      "success_rate_percent": 32.75
+    },
+    {
+      "category": "Precision",
+      "episodes": 400,
+      "score_out_of_100": 35.625,
+      "success_rate_percent": 28.000000000000004
+    },
+    {
+      "category": "Memory",
+      "episodes": 300,
+      "score_out_of_100": 63.63333333333333,
+      "success_rate_percent": 63.33333333333333
+    }
+  ],
+  "generalization_splits": {
+    "generalization_standard": {
+      "episodes": 300,
+      "score_out_of_100": 46.949999999999996,
+      "success_rate_percent": 40.0
+    },
+    "generalization_random": {
+      "episodes": 300,
+      "score_out_of_100": 23.483333333333334,
+      "success_rate_percent": 18.000000000000004
+    }
+  },
+  "four_category_mean": {
+    "score_out_of_100": 46.0375,
+    "success_rate_percent": 38.27083333333333,
+    "episodes": 1700
+  },
+  "protocol": {
+    "history_offsets": [
+      32,
+      64,
+      96,
+      128,
+      256
+    ],
+    "video_frames": 16,
+    "action_steps": 32,
+    "denoising_steps": 16,
+    "action_prefix_source": "measured_state",
+    "environment_seed": 0,
+    "model_base_seed": 0,
+    "included_spare_layout_episodes": 15,
+    "spare_policy": "Spare layout replacements retain their actual layout IDs; no cherry-picking; valid replacement episodes from the same evaluation run are included.",
+    "uncertainty": "Not reported; single run.",
+    "baseline_comparison": "Not reported."
+  },
+  "training_setting": "RoboDojo supervised fine-tuning initialized from the Stage-4 140k pretrained checkpoint; evaluated at epoch 15."
+}
