@@ -41,7 +41,7 @@ checkpoints/vga_35b/
 └── NOTICE
 ```
 
-Pass it with `--weights checkpoints/vga_35b`. To use weights you trained yourself, export them into a directory with the same five model files, as described in [Train VGA-35B](../../README.md#5-train-vga-35b), and pass that directory instead.
+Pass it with `--weights checkpoints/vga_35b`. To use weights you trained yourself, export them into a directory with the same five model files, as described in [Train VGA-35B](https://github.com/X-Square-Robot/wall-wm-2.0/blob/main/README.md#5-train-vga-35b), and pass that directory instead.
 
 The MiniMax-H3 FL2VA files take about 134 GiB of disk space. Download them with:
 
@@ -115,4 +115,4 @@ With the default 64 frames, this prints `(126, 20) (64, 576, 512, 3)`. The resul
 
 ## Training
 
-Two-stage training, resuming and exporting your own weights are described in [Train VGA-35B](../../README.md#5-train-vga-35b) in the repository README.
+Two-stage training, resuming and exporting your own weights are described in [Train VGA-35B](https://github.com/X-Square-Robot/wall-wm-2.0/blob/main/README.md#5-train-vga-35b) in the repository README.

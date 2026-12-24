@@ -41,7 +41,7 @@ checkpoints/vga_35b/
 └── NOTICE
 ```
 
-使用 `--weights checkpoints/vga_35b` 传入该目录。如果使用自己训练的权重，按[训练与恢复](../../docs/training.md#vga-35b)中的步骤导出到一个包含同样五个模型文件的目录，并传入该目录。
+使用 `--weights checkpoints/vga_35b` 传入该目录。如果使用自己训练的权重，按[训练与恢复](https://github.com/X-Square-Robot/wall-wm-2.0/blob/main/docs/training.md#vga-35b)中的步骤导出到一个包含同样五个模型文件的目录，并传入该目录。
 
 MiniMax-H3 FL2VA 文件约占 134 GiB 磁盘空间。下载命令如下：
 
@@ -115,4 +115,4 @@ print(result["action"].shape, result["video"].shape)
 
 ## 训练
 
-两阶段训练、续训和导出自训练权重的步骤见仓库文档[训练与恢复](../../docs/training.md#vga-35b)。
+两阶段训练、续训和导出自训练权重的步骤见仓库文档[训练与恢复](https://github.com/X-Square-Robot/wall-wm-2.0/blob/main/docs/training.md#vga-35b)。
