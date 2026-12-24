@@ -160,7 +160,38 @@ Run `cat vga-sequence/window-*/run.json` to read each prediction's `replanned` f
 
 ## VGA-35B
 
-VGA-35B needs one CUDA GPU and the `vga_35b` and `fa4` extras. At the default 64 frames, a prediction peaks at about 144 GB of GPU memory (`nvidia-smi`). Download the weights from Hugging Face with `hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints`, and the MiniMax-H3 FL2VA assets as described in the [VGA-35B guide](vga-35b.md), which also runs one prediction. Both are licensed under the MiniMax H3 Community License Agreement, except the Qwen3-VL-32B text encoder in the FL2VA files, which is licensed under Apache 2.0; see the guide for details.
+VGA-35B needs one CUDA GPU and the `vga_35b` and `fa4` extras. At the default 64 frames, a prediction peaks at about 144 GB of GPU memory (`nvidia-smi`).
+
+Download the [VGA-35B weights and configuration](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga_35b) from Hugging Face. They are saved to `checkpoints/vga_35b/`.
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints
+```
+
+Next, download the MiniMax-H3 FL2VA files to `assets/minimax-h3/`. They take about 134 GiB of disk space.
+
+```bash
+hf download MiniMaxAI/MiniMax-H3 --include 'FL2VA/*' \
+  --revision 12253298adb81e36757eabebb81d2ba1c0cc70cc --local-dir assets/minimax-h3
+```
+
+Both are licensed under the MiniMax H3 Community License Agreement, except the Qwen3-VL-32B text encoder in the FL2VA files, which is licensed under Apache 2.0; see the [license section of the guide](vga-35b.md#license) for details.
+
+### Predict one event
+
+Generate an example observation and predict one event from it: a video of the event and the action sequence, which is meant to be executed open loop.
+
+```bash
+python examples/generate_observations.py vga_35b vga-35b-observations --windows 1
+wm-infer run --config vga_35b --weights checkpoints/vga_35b \
+  --asset-dir assets/minimax-h3/FL2VA \
+  --dataset-type embodiment_0 \
+  --instruction 'Place the cup on the tray' \
+  --input vga-35b-observations/window-0.npz \
+  --output vga-35b-output
+```
+
+Read `vga-35b-output/action.npy` for the predicted targets of both arms. With the default 64 frames, the array has shape `[126, 20]`. Positions and orientations use the same coordinate frame as the input pose. `vga-35b-output/video.npy` holds the 64 predicted frames. [Embodiments, frame count and output files](vga-35b.md)
 
 ## Wan assets
 

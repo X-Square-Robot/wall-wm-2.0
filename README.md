@@ -281,7 +281,7 @@ VGA-35B brings VGA's idea of an action expert that reads the video model's K/V l
 - **Two-stage training**: The video LoRA is trained first. The action expert is then trained on top of the exported video LoRA.
 - **One event, one generation**: One instruction and the current three camera views produce the video and the full action sequence of one event, which is executed open loop.
 
-The [VGA-35B guide](wm-infer/docs/vga-35b.md) covers installation, weight preparation, inference and training. The training recipes are in [`configs/models/vga_35b/`](configs/models/vga_35b/).
+The [VGA-35B guide](wm-infer/docs/vga-35b.md) covers installation, weight preparation and inference. [Train VGA-35B](#5-train-vga-35b) covers two-stage training, resuming and export; the training recipes are in [`configs/models/vga_35b/`](configs/models/vga_35b/).
 
 ## 🚀 Quick Start
 
@@ -369,6 +369,57 @@ MASTER_ADDR=node0.example.internal MASTER_PORT=29500 RDZV_ID=my-training \
 ```
 
 The launcher checks `WORLD_SIZE = NNODES × NPROC_PER_NODE`. Multi-node training also requires cluster-specific NCCL / RDMA networking and shared storage. For VGA prepared-data entry points and direct / JuiceFS backend selection, see `scripts/vga/train_prepared_mot.sh` and [Training and Resume](docs/training.md).
+
+### 5. Train VGA-35B
+
+VGA-35B trains in two stages. Stage A trains the video LoRA with `configs/models/vga_35b/stage_a.yaml`. Stage B trains the action expert with `stage_b.yaml`, on top of the video LoRA exported from stage A.
+
+**Environment and assets.** Training runs in the training environment above with `wm-infer` and its `fa4` extra installed into it, because the training code imports the shared VGA-35B model code. From the repository root:
+
+```bash
+"$PYTHON" -m pip install './wm-infer[fa4]'
+```
+
+`scripts/train.sh` runs `$PYTHON`; set it to the training environment's interpreter, for example `export PYTHON=.venv/bin/python` as in [Install the Training Environment](#2-install-the-training-environment). Training needs GPUs with large memory. Memory use grows with `max_tokens_per_pack` in the recipe; lower it if the GPUs run out of memory.
+
+`<asset-root>` holds the `FL2VA/` folder of the MiniMax-H3 snapshot, `silence_audio_latents.safetensors` and `action_stats.json`; the last two use the same format as in a weights directory. With the downloads in the [VGA-35B guide](wm-infer/docs/vga-35b.md#prepare-the-weights-and-assets), copy `silence_audio_latents.safetensors` and `action_stats.json` from `checkpoints/vga_35b/` into `assets/minimax-h3/` and use the absolute path of `assets/minimax-h3` as `<asset-root>`.
+
+**Stage A.** Set the variables the recipes read, then start stage A. The video paths in the manifest are relative to `<video-root>`:
+
+```bash
+export VGA_35B_ASSETS=<asset-root>
+export VGA_35B_MANIFEST=<event-manifest>
+export VGA_35B_VIDEOS=<video-root>
+export VGA_35B_OUTPUT=<stage-a-output>
+NPROC_PER_NODE=<gpus-per-node> bash scripts/train.sh configs/models/vga_35b/stage_a.yaml --log_to_file
+```
+
+Export the EMA weights of the stage A checkpoint as an fp32 video LoRA:
+
+```bash
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --dtype fp32 --out <stage-a-export>
+```
+
+**Stage B.** Start stage B with the same assets. `VGA_35B_MANIFEST` must point to rows that carry the stage B fields described under the event manifest below.
+
+```bash
+export VGA_35B_STAGE_A=<stage-a-export>
+export VGA_35B_OUTPUT=<stage-b-output>
+NPROC_PER_NODE=<gpus-per-node> bash scripts/train.sh configs/models/vga_35b/stage_b.yaml --log_to_file
+```
+
+**Resume.** Checkpoints hold the trainable weights with the optimizer, EMA and data state; the frozen weights always come from `VGA_35B_ASSETS` and, in stage B, `VGA_35B_STAGE_A`. To continue a stage, add `resume_from: <checkpoint-dir>` under `checkpoint:` in its recipe, pointing to one of its checkpoint directories rather than to a single model file.
+
+**Export for inference.** Export both stages into one weights directory. The video LoRA comes from stage A, and the action expert, `config.yaml`, the statistics and the silence latents come from stage B:
+
+```bash
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --out <my-weights-dir>
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-b-checkpoint> --ema --out <my-weights-dir>
+```
+
+The stage B export writes `sigma_star_seed: 0` to `config.yaml` unless `--sigma-star-seed` is given; the published weights use another value, listed in their `config.yaml`. Pass the directory to inference with `--weights`.
+
+**Event manifest.** Each event manifest row describes one training event; the docstring of `wall_x/data/backends/vga_35b/build.py` lists its fields. Among them, `skip` is the step between the kept frames that the clip takes, and `text_tokens` is the text part of its packing cost. Stage B rows also give `embodiment` (one of `embodiment_0`, `embodiment_1`, `embodiment_2` or `embodiment_3`), `actions` and `gripper_range`. Training maps each arm's gripper reading onto [-1, 1] with that arm's `[lo, hi]` pair in `gripper_range`, so in the `action_stats.json` used for inference the gripper columns (column 9 for the left arm and column 19 for the right, counting from 0) need `min` equal to `lo` and `delta` equal to `hi - lo` of that arm. The recipe's `sources` list names the manifests, each with a sampling weight.
 
 
 ## ⚡ Unified Training: wm-train
@@ -523,17 +574,17 @@ Tests cover model registration, masks / RoPE, history, losses, checkpoints, infe
 | Document | Contents |
 | --- | --- |
 | [Unified Training Architecture](docs/architecture.md) | Adapter lifecycle, dependency directions, configuration, and data cursors |
-| [Three-Model Training Paradigm Comparison](docs/model-training-paradigms.md) | Structural, data, history, loss, and application differences among VAP / uni / VGA |
+| [Four-Model Training Paradigm Comparison](docs/model-training-paradigms.md) | Structural, data, history, loss, and application differences among VAP / uni / VGA / VGA-35B |
 | [VGA Model Architecture](docs/vga-architecture.md) | Video / action branches, inputs and outputs, and core implementation |
 | [Data and Supervision](docs/data.md) | Data loading, filtering, action normalization, and public-resource boundaries |
-| [Training and Resume](docs/training.md) | Environment variables, defaults, checkpoints, and periodic inference |
+| [Training and Resume](docs/training.md) | Environment variables, defaults, checkpoints, periodic inference, and VGA-35B two-stage training |
 | [Public Dependencies](docs/dependencies.md) | Pinned installation, kernels, public scope, and portability |
 | [uni Validation Entry](docs/uni-validation.md) | Tiny data, FSDP resume, and unified-entry validation commands |
 | [Quickstart](wm-infer/docs/quickstart.md) | Local installation and first prediction for each model |
 | [Uni Inference](wm-infer/docs/uni.md) | Seven tasks, five-frame history, and output files |
 | [VAP Inference](wm-infer/docs/vap.md) | Action format and history for successive predictions |
 | [VGA Inference](wm-infer/docs/vga.md) | Video planning, successive predictions, and normalization |
-| [VGA-35B Guide](wm-infer/docs/vga-35b.md) | Weight layout, one-event inference, and two-stage training |
+| [VGA-35B Guide](wm-infer/docs/vga-35b.md) | Weight layout, one-event inference, and output files |
 | [Module Performance](docs/module-performance.md) | Per-module timing, FLOPs, and MFU |
 
 ## 🔓 Open-Source Scope and Compatibility

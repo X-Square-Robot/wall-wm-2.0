@@ -280,7 +280,7 @@ VGA-35B 把 VGA 中“动作专家逐层读取视频模型 K/V”的做法用到
 - **两阶段训练**：先训练视频 LoRA，再在导出的视频 LoRA 之上训练动作专家。
 - **一个事件，一次生成**：一条指令加上当前的三路相机画面，生成该事件的视频和完整动作序列，动作序列按开环方式执行。
 
-[VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md)介绍安装、权重准备、推理和训练。训练配方位于 [`configs/models/vga_35b/`](configs/models/vga_35b/)。
+[VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md)介绍安装、权重准备和推理。[训练 VGA-35B](#5-训练-vga-35b) 介绍两阶段训练、续训和导出；训练配方位于 [`configs/models/vga_35b/`](configs/models/vga_35b/)。
 
 ## 🚀 快速开始
 
@@ -368,6 +368,57 @@ MASTER_ADDR=node0.example.internal MASTER_PORT=29500 RDZV_ID=my-training \
 ```
 
 启动器会检查 `WORLD_SIZE = NNODES × NPROC_PER_NODE`。多节点还需按集群配置 NCCL / RDMA 网卡和共享存储。VGA 的 prepared 数据入口及 direct / JuiceFS backend 选择见 `scripts/vga/train_prepared_mot.sh` 与 [训练与恢复](docs/training.md)。
+
+### 5. 训练 VGA-35B
+
+VGA-35B 分两个阶段训练。阶段 A 使用 `configs/models/vga_35b/stage_a.yaml` 训练视频 LoRA。阶段 B 使用 `stage_b.yaml`，在阶段 A 导出的视频 LoRA 之上训练动作专家。
+
+**环境与资产。** 训练在上文的训练环境中进行，并需要把 `wm-infer` 及其 `fa4` 依赖安装到该环境中，因为训练代码会导入共享的 VGA-35B 模型代码。在仓库根目录下安装：
+
+```bash
+"$PYTHON" -m pip install './wm-infer[fa4]'
+```
+
+`scripts/train.sh` 使用 `$PYTHON` 运行；请把它设为训练环境的解释器，例如 [安装训练环境](#2-安装训练环境) 中的 `export PYTHON=.venv/bin/python`。训练需要大显存 GPU。显存占用随配方中的 `max_tokens_per_pack` 变化，显存不足时可以调小。
+
+`<asset-root>` 下放 MiniMax-H3 快照的 `FL2VA/` 目录、`silence_audio_latents.safetensors` 和 `action_stats.json`，后两者的格式与权重目录中的相同。按 [VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md#准备权重和配套文件) 下载后，把 `checkpoints/vga_35b/` 中的 `silence_audio_latents.safetensors` 和 `action_stats.json` 复制到 `assets/minimax-h3/`，并以 `assets/minimax-h3` 的绝对路径作为 `<asset-root>`。
+
+**阶段 A。** 先设置配方读取的变量，再启动阶段 A。清单中的视频路径相对于 `<video-root>`：
+
+```bash
+export VGA_35B_ASSETS=<asset-root>
+export VGA_35B_MANIFEST=<event-manifest>
+export VGA_35B_VIDEOS=<video-root>
+export VGA_35B_OUTPUT=<stage-a-output>
+NPROC_PER_NODE=<gpus-per-node> bash scripts/train.sh configs/models/vga_35b/stage_a.yaml --log_to_file
+```
+
+将阶段 A 检查点的 EMA 权重导出为 fp32 视频 LoRA：
+
+```bash
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --dtype fp32 --out <stage-a-export>
+```
+
+**阶段 B。** 使用相同的资产启动阶段 B。`VGA_35B_MANIFEST` 指向的行须带有下文事件清单中所述的阶段 B 字段。
+
+```bash
+export VGA_35B_STAGE_A=<stage-a-export>
+export VGA_35B_OUTPUT=<stage-b-output>
+NPROC_PER_NODE=<gpus-per-node> bash scripts/train.sh configs/models/vga_35b/stage_b.yaml --log_to_file
+```
+
+**续训。** 检查点保存可训练权重以及优化器、EMA 和数据状态；冻结的权重始终从 `VGA_35B_ASSETS` 读取，阶段 B 还从 `VGA_35B_STAGE_A` 读取。继续训练某个阶段时，在该阶段配方的 `checkpoint:` 下加 `resume_from: <checkpoint-dir>`，指向它的某个检查点目录，而不是单个模型文件。
+
+**导出推理权重。** 将两个阶段导出到同一个推理用的权重目录中。视频 LoRA 来自阶段 A，动作专家、`config.yaml`、统计参数和静音 latent 来自阶段 B：
+
+```bash
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --out <my-weights-dir>
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-b-checkpoint> --ema --out <my-weights-dir>
+```
+
+未指定 `--sigma-star-seed` 时，阶段 B 导出的 `config.yaml` 中 `sigma_star_seed` 为 0；发布的权重使用另一个值，见其 `config.yaml`。推理时用 `--weights` 传入该目录。
+
+**事件清单。** 事件清单的每一行描述一个训练事件，字段见 `wall_x/data/backends/vga_35b/build.py` 的文档字符串。其中 `skip` 是片段在保留帧中的取帧间隔，`text_tokens` 是打包成本中的文本部分。阶段 B 的行还给出 `embodiment`（取 `embodiment_0`、`embodiment_1`、`embodiment_2` 或 `embodiment_3`）、`actions` 和 `gripper_range`。训练时每只手的夹爪读数按 `gripper_range` 中该手的 `[lo, hi]` 映射到 [-1, 1]，所以推理所用 `action_stats.json` 中的夹爪列（从 0 计数，左手为第 9 列，右手为第 19 列）的 `min` 须等于该手的 `lo`，`delta` 须等于该手的 `hi - lo`。配方的 `sources` 列出清单，每个清单带有采样权重。
 
 
 ## ⚡ 统一训练：wm-train
@@ -522,10 +573,10 @@ WALL-WM-2.0/
 | 文档 | 内容 |
 | --- | --- |
 | [统一训练架构](docs/architecture.md) | Adapter 生命周期、依赖方向、配置与数据游标 |
-| [三模型训练范式对比](docs/model-training-paradigms.md) | VAP / uni / VGA 的结构、数据、history、loss 与应用差异 |
+| [四模型训练范式对比](docs/model-training-paradigms.md) | VAP / uni / VGA / VGA-35B 的结构、数据、history、loss 与应用差异 |
 | [VGA 模型架构](docs/vga-architecture.md) | 视频 / 动作分支、输入输出与核心实现 |
 | [数据与监督](docs/data.md) | 数据读取、过滤、动作归一化与公开资源边界 |
-| [训练与恢复](docs/training.md) | 环境变量、默认参数、checkpoint 与周期推理 |
+| [训练与恢复](docs/training.md) | 环境变量、默认参数、checkpoint、周期推理与 VGA-35B 两阶段训练 |
 | [公开依赖](docs/dependencies.md) | 锁定安装、kernel、公开范围与可移植性 |
 | [uni 验证入口](docs/uni-validation.md) | Tiny 数据、FSDP 恢复与统一入口验证命令 |
 | [推理包说明](wm-infer/README.zh-CN.md) | Python API、命令行与推理配置 |
@@ -533,7 +584,7 @@ WALL-WM-2.0/
 | [Uni 推理](wm-infer/docs/uni.zh-CN.md) | 七种任务、五帧历史观测与输出文件 |
 | [VAP 推理](wm-infer/docs/vap.zh-CN.md) | 动作格式与连续预测所需的历史观测 |
 | [VGA 推理](wm-infer/docs/vga.zh-CN.md) | 视频计划、连续预测与归一化统计 |
-| [VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md) | 权重目录结构、单次事件推理与两阶段训练 |
+| [VGA-35B 指南](wm-infer/docs/vga-35b.zh-CN.md) | 权重目录结构、单次事件推理与输出文件 |
 | [模块性能](docs/module-performance.md) | 模块级计时、FLOPs 与 MFU |
 
 ## 🔓 开源范围与兼容性说明

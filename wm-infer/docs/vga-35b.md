@@ -41,7 +41,7 @@ checkpoints/vga_35b/
 └── NOTICE
 ```
 
-Pass it with `--weights checkpoints/vga_35b`. To use weights you trained yourself, export them into a directory with the same five model files, as described in [Training](#training), and pass that directory instead.
+Pass it with `--weights checkpoints/vga_35b`. To use weights you trained yourself, export them into a directory with the same five model files, as described in [Train VGA-35B](../../README.md#5-train-vga-35b), and pass that directory instead.
 
 The MiniMax-H3 FL2VA files take about 134 GiB of disk space. Download them with:
 
@@ -115,49 +115,4 @@ With the default 64 frames, this prints `(126, 20) (64, 576, 512, 3)`. The resul
 
 ## Training
 
-Training runs in the repository's training environment with `wm-infer` and its `fa4` extra installed into it, because the training code imports the shared VGA-35B model code. From the repository root:
-
-```bash
-python -m pip install './wm-infer[fa4]'
-```
-
-`scripts/train.sh` runs `$PYTHON`; set it to the training environment's interpreter, for example `export PYTHON=.venv/bin/python` as in the repository README.
-
-Training needs GPUs with large memory. Memory use grows with `max_tokens_per_pack` in the recipe; lower it if the GPUs run out of memory.
-
-Training has two stages. Stage A trains the video LoRA with `configs/models/vga_35b/stage_a.yaml`. Stage B trains the action expert with `stage_b.yaml`, on top of the video LoRA exported from stage A. Set the variables the recipes read, then start stage A. `<asset-root>` holds the `FL2VA/` folder of the snapshot, `silence_audio_latents.safetensors` and `action_stats.json`; the last two use the same format as in a weights directory. With the downloads above, copy `silence_audio_latents.safetensors` and `action_stats.json` from `checkpoints/vga_35b/` into `assets/minimax-h3/` and use `assets/minimax-h3` as `<asset-root>`. The video paths in the manifest are relative to `<video-root>`:
-
-```bash
-export VGA_35B_ASSETS=<asset-root>
-export VGA_35B_MANIFEST=<event-manifest>
-export VGA_35B_VIDEOS=<video-root>
-export VGA_35B_OUTPUT=<stage-a-output>
-NPROC_PER_NODE=<gpus-per-node> bash scripts/train.sh configs/models/vga_35b/stage_a.yaml --log_to_file
-```
-
-Export the EMA weights of the stage A checkpoint as an fp32 video LoRA:
-
-```bash
-python -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --dtype fp32 --out <stage-a-export>
-```
-
-Checkpoints hold the trainable weights with the optimizer, EMA and data state; the frozen weights always come from `VGA_35B_ASSETS` and, in stage B, `VGA_35B_STAGE_A`. To continue a stage, add `resume_from: <checkpoint-dir>` under `checkpoint:` in its recipe, pointing to one of its checkpoint directories rather than to a single model file.
-
-Then start stage B with the same assets. `VGA_35B_MANIFEST` must point to rows that carry the stage B fields described below.
-
-```bash
-export VGA_35B_STAGE_A=<stage-a-export>
-export VGA_35B_OUTPUT=<stage-b-output>
-NPROC_PER_NODE=<gpus-per-node> bash scripts/train.sh configs/models/vga_35b/stage_b.yaml --log_to_file
-```
-
-Export both stages into one weights directory for inference. The video LoRA comes from stage A, and the action expert, `config.yaml`, the statistics and the silence latents come from stage B:
-
-```bash
-python -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --out <my-weights-dir>
-python -m wall_x.model.vga_35b.export --checkpoint <stage-b-checkpoint> --ema --out <my-weights-dir>
-```
-
-The stage B export writes `sigma_star_seed: 0` to `config.yaml` unless `--sigma-star-seed` is given; the published weights use another value, listed in their `config.yaml`.
-
-Each event manifest row describes one training event; the docstring of `wall_x/data/backends/vga_35b/build.py` lists its fields. Among them, `skip` is the step between the kept frames that the clip takes, and `text_tokens` is the text part of its packing cost. Stage B rows also give `embodiment` (one of `embodiment_0`, `embodiment_1`, `embodiment_2` or `embodiment_3`), `actions` and `gripper_range`. Training maps each arm's gripper reading onto [-1, 1] with that arm's `[lo, hi]` pair in `gripper_range`, so in the `action_stats.json` used for inference the gripper columns (column 9 for the left arm and column 19 for the right, counting from 0) need `min` equal to `lo` and `delta` equal to `hi - lo` of that arm. The recipe's `sources` list names the manifests, each with a sampling weight.
+Two-stage training, resuming and exporting your own weights are described in [Train VGA-35B](../../README.md#5-train-vga-35b) in the repository README.

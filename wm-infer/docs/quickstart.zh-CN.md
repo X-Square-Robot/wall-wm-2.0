@@ -160,7 +160,38 @@ wm-infer run --config vga --weights checkpoints/vga \
 
 ## VGA-35B
 
-VGA-35B 需要一张 CUDA GPU，并需安装 `vga_35b` 和 `fa4` 依赖。默认 64 帧时，一次预测的显存峰值约为 144 GB（`nvidia-smi` 读数）。用 `hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints` 从 Hugging Face 下载权重，并按 [VGA-35B 推理指南](vga-35b.zh-CN.md)下载 MiniMax-H3 FL2VA 底座文件；该指南也包含一次预测的步骤。两者都适用 MiniMax H3 Community License Agreement，FL2VA 文件中的文本编码器 Qwen3-VL-32B 除外，它适用 Apache 2.0 许可证；详见指南。
+VGA-35B 需要一张 CUDA GPU，并需安装 `vga_35b` 和 `fa4` 依赖。默认 64 帧时，一次预测的显存峰值约为 144 GB（`nvidia-smi` 读数）。
+
+从 Hugging Face 下载 [VGA-35B 权重和配置](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga_35b)，保存到 `checkpoints/vga_35b/`。
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints
+```
+
+接着将 MiniMax-H3 FL2VA 底座文件下载到 `assets/minimax-h3/`，约占 134 GiB 磁盘空间。
+
+```bash
+hf download MiniMaxAI/MiniMax-H3 --include 'FL2VA/*' \
+  --revision 12253298adb81e36757eabebb81d2ba1c0cc70cc --local-dir assets/minimax-h3
+```
+
+两者都适用 MiniMax H3 Community License Agreement，FL2VA 文件中的文本编码器 Qwen3-VL-32B 除外，它适用 Apache 2.0 许可证；详见[推理指南的许可说明](vga-35b.zh-CN.md#许可)。
+
+### 预测一个事件
+
+先生成一份示例观测，再从中预测一个事件：该事件的视频，以及按开环方式执行的动作序列。
+
+```bash
+python examples/generate_observations.py vga_35b vga-35b-observations --windows 1
+wm-infer run --config vga_35b --weights checkpoints/vga_35b \
+  --asset-dir assets/minimax-h3/FL2VA \
+  --dataset-type embodiment_0 \
+  --instruction 'Place the cup on the tray' \
+  --input vga-35b-observations/window-0.npz \
+  --output vga-35b-output
+```
+
+读取 `vga-35b-output/action.npy` 查看预测的双臂目标。默认 64 帧时，数组形状为 `[126, 20]`。位置和朝向使用与输入位姿相同的坐标系。`vga-35b-output/video.npy` 保存预测的 64 帧画面。 [机型、帧数和输出文件](vga-35b.zh-CN.md)
 
 ## 下载 Wan 配套文件
 

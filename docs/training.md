@@ -76,3 +76,72 @@ source scripts/env.sh
 ```
 
 视频、曲线和 dataset snapshot 不包含可恢复的模型训练状态；续训使用完整 checkpoint 目录。
+
+## VGA-35B
+
+VGA-35B 分两阶段训练：阶段 A 用 `configs/models/vga_35b/stage_a.yaml` 训练视频 LoRA；阶段 B 用 `stage_b.yaml`，在阶段 A 导出的视频 LoRA 之上训练动作专家。英文说明见根 README 的 [Train VGA-35B](../README.md#5-train-vga-35b)。
+
+### 环境与资产
+
+训练环境中还需安装 `wm-infer` 及其 `fa4` 依赖，因为训练代码导入共享的 VGA-35B 模型代码。在仓库根目录下执行：
+
+```bash
+"$PYTHON" -m pip install './wm-infer[fa4]'
+```
+
+`scripts/train.sh` 使用 `$PYTHON` 运行，需设为训练环境的解释器，例如根 README [安装训练环境](../README-zh.md#2-安装训练环境) 中的 `export PYTHON=.venv/bin/python`。训练需要大显存 GPU；显存占用随 recipe 中的 `max_tokens_per_pack` 变化，显存不足时调小。
+
+| 变量 | 用途 |
+| --- | --- |
+| `VGA_35B_ASSETS` | `<asset-root>`：含 MiniMax-H3 快照的 `FL2VA/` 目录、`silence_audio_latents.safetensors` 和 `action_stats.json`，后两者格式与权重目录中的相同 |
+| `VGA_35B_MANIFEST` | 事件清单 |
+| `VGA_35B_VIDEOS` | 视频根目录；清单中的视频路径相对于它 |
+| `VGA_35B_OUTPUT` | 当前阶段的输出目录 |
+| `VGA_35B_STAGE_A` | 阶段 B 使用的阶段 A 导出目录 |
+
+按 [VGA-35B 推理指南](../wm-infer/docs/vga-35b.zh-CN.md#准备权重和配套文件) 下载权重和 FL2VA 文件后，把 `checkpoints/vga_35b/` 中的 `silence_audio_latents.safetensors` 和 `action_stats.json` 复制到 `assets/minimax-h3/`，即可把 `assets/minimax-h3` 的绝对路径作为 `<asset-root>`。
+
+### 阶段 A
+
+```bash
+export VGA_35B_ASSETS=<asset-root>
+export VGA_35B_MANIFEST=<event-manifest>
+export VGA_35B_VIDEOS=<video-root>
+export VGA_35B_OUTPUT=<stage-a-output>
+NPROC_PER_NODE=<gpus-per-node> bash scripts/train.sh configs/models/vga_35b/stage_a.yaml --log_to_file
+```
+
+将阶段 A 检查点的 EMA 权重导出为 fp32 视频 LoRA：
+
+```bash
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --dtype fp32 --out <stage-a-export>
+```
+
+### 阶段 B
+
+使用相同的资产启动。`VGA_35B_MANIFEST` 指向的行须带有[事件清单](#事件清单)中所述的阶段 B 字段。
+
+```bash
+export VGA_35B_STAGE_A=<stage-a-export>
+export VGA_35B_OUTPUT=<stage-b-output>
+NPROC_PER_NODE=<gpus-per-node> bash scripts/train.sh configs/models/vga_35b/stage_b.yaml --log_to_file
+```
+
+### 续训
+
+检查点保存可训练权重以及优化器、EMA 和数据状态；冻结权重始终从 `VGA_35B_ASSETS` 读取，阶段 B 还从 `VGA_35B_STAGE_A` 读取。继续训练某个阶段时，在该阶段 recipe 的 `checkpoint:` 下加 `resume_from: <checkpoint-dir>`，指向它的某个检查点目录，而不是单个模型文件。
+
+### 导出
+
+两个阶段导出到同一个推理权重目录：视频 LoRA 来自阶段 A，动作专家、`config.yaml`、统计参数和静音 latent 来自阶段 B。
+
+```bash
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-a-checkpoint> --ema --out <my-weights-dir>
+"$PYTHON" -m wall_x.model.vga_35b.export --checkpoint <stage-b-checkpoint> --ema --out <my-weights-dir>
+```
+
+未指定 `--sigma-star-seed` 时，阶段 B 导出的 `config.yaml` 中 `sigma_star_seed` 为 0；发布的权重使用另一个值，见其 `config.yaml`。推理时用 `--weights` 传入该目录。
+
+### 事件清单
+
+清单每行描述一个训练事件，字段见 `wall_x/data/backends/vga_35b/build.py` 的文档字符串。其中 `skip` 是片段在保留帧中的取帧间隔，`text_tokens` 是打包成本中的文本部分。阶段 B 的行还给出 `embodiment`（取 `embodiment_0`、`embodiment_1`、`embodiment_2` 或 `embodiment_3`）、`actions` 和 `gripper_range`。训练时每只手的夹爪读数按 `gripper_range` 中该手的 `[lo, hi]` 映射到 [-1, 1]，所以推理所用 `action_stats.json` 中的夹爪列（从 0 计数，左手第 9 列、右手第 19 列）的 `min` 须等于该手的 `lo`，`delta` 须等于该手的 `hi - lo`。recipe 的 `sources` 列出清单，每个清单带有采样权重。
