@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="689" viewBox="0 0 1152 689"
+     role="img" aria-labelledby="uni-title uni-desc" xml:lang="en">
+  <title id="uni-title">WALL-WM-2.0-UNI — Joint Video and Action Prediction</title>
+  <desc id="uni-desc">UNI uses a language instruction, the current camera views, and available visual history. Its video and action experts jointly denoise a video forecast and an action chunk over the same time window. The solid part of the action trajectory marks the prefix selected for execution. After the robot moves, fresh camera observations update the visual context. UNI then samples a new chunk. Five basic tasks share the experts: joint prediction, video only, action only, forward dynamics given actions, and inverse dynamics given future video.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="5.3" markerHeight="5.3" orient="auto-start-reverse">
+      <path d="M0 0 8 4 0 8Z" fill="#717d76"/>
+    </marker>
+    <style>
+      .action-ink {fill:#a8442b}
+      .video-ink {fill:#305f7b}
+      .context-ink {fill:#4d6857}
+      .action-card {fill:#fbf1eb;stroke:#ddb3a2}
+      .video-card {fill:#eef5f8;stroke:#a6c0ce}
+      .context-card {fill:#eff4ef;stroke:#c1d0c4}
+      .neutral-card {fill:#f4f4f0;stroke:#d5d8d0}
+      text {font-family:'Helvetica Neue',Arial,sans-serif;fill:#28322b}
+      .title {font-size:23px;font-weight:500;letter-spacing:-.5px;fill:#282e29}
+      .brand {font-size:18px;font-weight:500;letter-spacing:1px;fill:#282e29}
+      .section {font-size:18px;font-weight:550;letter-spacing:-.16px}
+      .label {font-size:20px;font-weight:550;letter-spacing:-.3px}
+      .body {font-size:16px;fill:#59675c}
+      .small {font-size:15px;fill:#59675c}
+      .col {font-size:16px;font-weight:550}
+      .row {font-size:17px;font-weight:550}
+      .value {font-size:17px}
+      .given {fill:#465248}
+      .unused {fill:#738074}
+      .panel {fill:#fdfdfb;stroke:#d5dcd2}
+      .wire,.icon,.rail,.gripper,.trajectory {fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .wire {stroke:#717d76;stroke-width:1.6}
+      .icon {stroke-width:1.7}
+      .rail {stroke:#b7c8cf;stroke-width:1.2}
+      .gripper {stroke:#305f7b;stroke-width:1.8}
+      .trajectory {stroke:#a8442b;stroke-width:2.6}
+      .highlight {fill:none;stroke-width:2;opacity:0}
+      @media screen and (prefers-reduced-motion:no-preference) {
+        .highlight {animation:phase 9s ease-in-out infinite}
+        .execute {animation-delay:3s}
+        .observe {animation-delay:6s}
+      }
+      @keyframes phase {0%,32%,100% {opacity:0} 6%,25% {opacity:.9}}
+    </style>
+    <g id="block" stroke="#305f7b" stroke-width="1.2" stroke-linejoin="round">
+      <path d="m0 -6 8 3.5L0 1l-8-3.5Z" fill="#e8eff1"/>
+      <path d="M-8-2.5 0 1v8l-8-3.5Z" fill="#cbdbe1"/>
+      <path d="m0 1 8-3.5v8L0 9Z" fill="#a8c2ce"/>
+    </g>
+    <g id="frame">
+      <rect width="72" height="46" rx="4" fill="#f8faf9" stroke="#a8bec8"/>
+      <path class="rail" d="M5 38h62"/>
+    </g>
+  </defs>
+
+  <rect width="1152" height="689" fill="#fafaf7"/>
+  <text x="32" y="44" class="title">Joint Video and Action Prediction</text>
+  <text x="1120" y="42" text-anchor="end" class="brand">WALL-WM-2.0-UNI</text>
+  <path d="M32 63H1120" stroke="#dce0d6"/>
+
+  <rect x="32" y="84" width="1088" height="372" rx="14" class="panel"/>
+  <g class="section">
+    <text x="56" y="120">Shared inputs</text>
+    <text x="389" y="120">Joint denoising</text>
+    <text x="734" y="120">One prediction window</text>
+  </g>
+
+  <!-- Merge both conditioning signals, then send the combined context to both experts. -->
+  <g class="wire">
+    <path d="M293 183h28v126h-28 M321 248h31"/>
+    <path d="M352 248v-65h33" marker-end="url(#arrow)"/>
+    <path d="M352 248v71h33" marker-end="url(#arrow)"/>
+    <path d="M641 183h88" marker-end="url(#arrow)"/>
+    <path d="M641 319h88" marker-end="url(#arrow)"/>
+  </g>
+  <g fill="#717d76"><circle cx="321" cy="248" r="2.8"/><circle cx="352" cy="248" r="2.8"/></g>
+
+  <rect x="56" y="143" width="237" height="80" rx="9" class="neutral-card"/>
+  <text x="74" y="172" class="label">Language</text>
+  <text x="74" y="201" class="body">“Pick up the block.”</text>
+  <rect x="56" y="251" width="237" height="109" rx="9" class="context-card"/>
+  <rect x="54" y="249" width="241" height="113" rx="11" class="highlight observe" stroke="#4d6857"/>
+  <text x="74" y="280" class="label context-ink">Visual context</text>
+  <text x="74" y="309" class="body">Latest camera views</text>
+  <text x="74" y="333" class="body">and visual history</text>
+  <g transform="translate(234 300)" class="icon" stroke="#4d6857">
+    <path d="M8 1v-6a2 2 0 0 1 2-2h28a2 2 0 0 1 2 2v21"/>
+    <path d="M4 6V0a2 2 0 0 1 2-2h28a2 2 0 0 1 2 2v20"/>
+    <rect y="3" width="32" height="23" rx="2.5" fill="#eff4ef"/>
+    <circle cx="8" cy="10" r="1.5"/><path d="m4 22 7-7 5 4 6-8 7 10"/>
+  </g>
+
+  <rect x="389" y="143" width="252" height="80" rx="9" class="video-card"/>
+  <text x="408" y="174" class="label video-ink">Video expert</text>
+  <text x="408" y="200" class="body">Denoises video latents</text>
+  <g transform="translate(591 172)" class="icon" stroke="#305f7b">
+    <rect width="31" height="23" rx="3"/><path d="M7 0v23m17-23v23"/>
+  </g>
+  <path d="M445 228v47" class="wire" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="463" y="256" class="body">Joint attention</text>
+  <rect x="389" y="279" width="252" height="81" rx="9" class="action-card"/>
+  <text x="408" y="310" class="label action-ink">Action expert</text>
+  <text x="408" y="336" class="body">Denoises robot actions</text>
+  <g transform="translate(588 302)" class="icon" stroke="#a8442b">
+    <path d="M1 28c10 0 11-18 22-18h11m-5-5 5 5-5 5"/>
+    <circle cx="1" cy="28" r="2.2" fill="#fbf1eb"/><circle cx="23" cy="10" r="2.2" fill="#fbf1eb"/>
+  </g>
+
+  <!-- The three frame centers align with samples on the trajectory below. -->
+  <rect x="734" y="143" width="362" height="97" rx="9" class="video-card"/>
+  <text x="752" y="169" class="section video-ink">Predicted video</text>
+  <g transform="translate(766 181)">
+    <use href="#frame"/>
+    <use href="#block" transform="translate(44 29)"/>
+    <path class="gripper" d="M24 2v9m-7 7v-5l7-2 7 2v5"/>
+    <rect class="highlight" x="-2" y="-2" width="76" height="50" rx="6" stroke="#305f7b"/>
+  </g>
+  <g transform="translate(877 181)">
+    <use href="#frame"/>
+    <use href="#block" transform="translate(44 29)"/>
+    <path class="gripper" d="M44 2v15m-9 14V20l9-3 9 3v11"/>
+    <rect class="highlight" x="-2" y="-2" width="76" height="50" rx="6" stroke="#305f7b"/>
+  </g>
+  <g transform="translate(988 181)">
+    <use href="#frame"/>
+    <use href="#block" transform="translate(44 17)"/>
+    <path class="gripper" d="M44 2v3m-9 14V8l9-3 9 3v11"/>
+    <rect class="highlight" x="-2" y="-2" width="76" height="50" rx="6" stroke="#305f7b"/>
+  </g>
+
+  <rect x="734" y="267" width="362" height="93" rx="9" class="action-card"/>
+  <text x="752" y="294" class="section action-ink">Predicted actions</text>
+  <path d="M764 346h296" stroke="#dbc8bd"/>
+  <g stroke="#d7b6a5" stroke-width="1" stroke-dasharray="2 3">
+    <path d="M913 329v17m111-32v32"/>
+  </g>
+  <path id="action-prefix" d="M766 344c14 0 24-1 36-3 44-6 68 0 111-12" class="trajectory"/>
+  <path id="action-remainder" d="M913 329c38-11 63-3 111-15 11-3 21-7 34-8" class="trajectory" stroke-dasharray="4 5" opacity=".62"/>
+  <g fill="#fdfbf8" stroke="#a8442b" stroke-width="1.9">
+    <circle cx="802" cy="341" r="4"/><circle cx="913" cy="329" r="4"/><circle cx="1024" cy="314" r="4"/>
+  </g>
+  <g stroke="#a8442b">
+    <circle class="highlight" cx="802" cy="341" r="7.5"/>
+    <circle class="highlight" cx="913" cy="329" r="7.5"/>
+    <circle class="highlight" cx="1024" cy="314" r="7.5"/>
+  </g>
+
+  <!-- The controller takes the leading segment. Camera observations update the next call's visual context. -->
+  <g id="control-loop">
+    <path d="M766 348v5h147v-5" fill="none" stroke="#a8442b" stroke-width="1.3"/>
+    <path d="M766 348v5h147v-5" class="highlight execute" stroke="#a8442b"/>
+    <g class="wire" marker-end="url(#arrow)">
+      <path d="M840 353v34"/>
+      <path d="M734 413H298"/>
+      <path d="M174 391v-26"/>
+    </g>
+    <rect x="734" y="391" width="362" height="43" rx="8" class="action-card"/>
+    <rect x="732" y="389" width="366" height="47" rx="10" class="highlight execute" stroke="#a8442b"/>
+    <text x="915" y="419" text-anchor="middle" class="section action-ink">Execute action prefix</text>
+    <text x="514" y="402" text-anchor="middle" class="body">Closed-loop control</text>
+    <rect x="56" y="391" width="237" height="43" rx="8" class="context-card"/>
+    <rect x="54" y="389" width="241" height="47" rx="10" class="highlight observe" stroke="#4d6857"/>
+    <text x="174.5" y="419" text-anchor="middle" class="section context-ink">Read fresh camera views</text>
+  </g>
+
+  <g transform="translate(0 68)">
+    <rect x="32" y="409" width="1088" height="187" rx="14" class="panel"/>
+    <text x="56" y="445" class="section">Supported prediction tasks</text>
+    <text x="1096" y="445" class="small" text-anchor="end">The task controls what each expert can read.</text>
+    <rect x="225" y="458" width="150" height="129" rx="8" fill="#f4f4f0"/>
+    <g text-anchor="middle" class="col">
+      <text x="300" y="481">Joint</text>
+      <text x="474" y="481">Video only</text>
+      <text x="644" y="481">Action only</text>
+      <text x="822" y="481">Forward dynamics</text>
+      <text x="1005" y="481">Inverse dynamics</text>
+    </g>
+    <path d="M56 496h1040m-1040 48h1040" stroke="#dce1d8"/>
+    <path d="M57 511v18" stroke="#305f7b" stroke-width="3" stroke-linecap="round"/>
+    <path d="M57 559v18" stroke="#a8442b" stroke-width="3" stroke-linecap="round"/>
+    <text x="71" y="526" class="row">Future video</text>
+    <text x="71" y="574" class="row">Robot actions</text>
+    <g text-anchor="middle" class="value">
+      <text x="300" y="526" class="video-ink">Predict</text>
+      <text x="474" y="526" class="video-ink">Predict</text>
+      <text x="644" y="526" class="unused">—</text>
+      <text x="822" y="526" class="video-ink">Predict</text>
+      <text x="1005" y="526" class="given">Given</text>
+      <text x="300" y="574" class="action-ink">Predict</text>
+      <text x="474" y="574" class="unused">—</text>
+      <text x="644" y="574" class="action-ink">Predict</text>
+      <text x="822" y="574" class="given">Given</text>
+      <text x="1005" y="574" class="action-ink">Predict</text>
+    </g>
+  </g>
+</svg>

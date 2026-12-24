@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg width="744" height="292" preserveAspectRatio="xMidYMid meet" viewBox="0 0 744 292" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>Task scores on ManipV2 with limited demonstrations</title>
+	<desc>Scores for π0.5 and WALL-WM 2.0 on 20 tasks. Each pair is joined vertically. Tasks are ordered by the score difference between WALL-WM 2.0 and π0.5.</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="744" height="292"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-292)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="744" height="292" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: #fffefa; fill-rule: evenodd;"/>
+			<path d="M 27,92 L 712,92 Z" style="stroke: rgb(65%,68%,64%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<text x="13.44" y="88.69999999999999" style="font-family: Helvetica; font-size: 10px;fill: rgb(36%,40%,36%); stroke:none;" transform="translate(0,177) scale(1,-1)">0</text>
+			<path d="M 27,140 L 712,140 Z" style="stroke: rgb(86%,87%,83%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<text x="7.879999999999999" y="136.7" style="font-family: Helvetica; font-size: 10px;fill: rgb(36%,40%,36%); stroke:none;" transform="translate(0,273) scale(1,-1)">20</text>
+			<path d="M 27,188 L 712,188 Z" style="stroke: rgb(86%,87%,83%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<text x="7.879999999999999" y="184.7" style="font-family: Helvetica; font-size: 10px;fill: rgb(36%,40%,36%); stroke:none;" transform="translate(0,369) scale(1,-1)">40</text>
+			<path d="M 27,236 L 712,236 Z" style="stroke: rgb(86%,87%,83%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<text x="7.879999999999999" y="232.7" style="font-family: Helvetica; font-size: 10px;fill: rgb(36%,40%,36%); stroke:none;" transform="translate(0,465) scale(1,-1)">60</text>
+			<path d="M 27,284 L 712,284 Z" style="stroke: rgb(86%,87%,83%); stroke-linecap: butt; stroke-width: 0.8;"/>
+			<text x="7.879999999999999" y="280.7" style="font-family: Helvetica; font-size: 10px;fill: rgb(36%,40%,36%); stroke:none;" transform="translate(0,561) scale(1,-1)">80</text>
+			<path d="M 44.125,120.8 L 44.125,250.4 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="44.125" cy="250.39999999999998" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="41.525" y="118.20000000000002" width="5.200000000000003" height="5.200000000000003" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,41.125,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Multiple constraints</text>
+			</g>
+			<path d="M 78.375,111.2 L 78.375,240.8 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="78.375" cy="240.8" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="75.775" y="108.6" width="5.200000000000003" height="5.200000000000003" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,75.375,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">If–then rule</text>
+			</g>
+			<path d="M 112.625,142.4 L 112.625,252.8 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="112.625" cy="252.8" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="110.025" y="139.8" width="5.200000000000003" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,109.625,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Hold bowl &amp; stir</text>
+			</g>
+			<path d="M 146.875,159.2 L 146.875,245.6 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="146.875" cy="245.60000000000002" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="144.275" y="156.6" width="5.199999999999989" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,143.875,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Stamp card</text>
+			</g>
+			<path d="M 181.125,183.2 L 181.125,250.4 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="181.125" cy="250.39999999999998" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="178.525" y="180.6" width="5.199999999999989" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,178.125,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Sponge wipe</text>
+			</g>
+			<path d="M 215.375,132.8 L 215.375,192.8 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="215.375" cy="192.8" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="212.775" y="130.20000000000002" width="5.199999999999989" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,212.375,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Tea strainer</text>
+			</g>
+			<path d="M 249.625,132.8 L 249.625,192.8 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="249.625" cy="192.8" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="247.025" y="130.20000000000002" width="5.199999999999989" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,246.625,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Syringe draw</text>
+			</g>
+			<path d="M 283.875,130.4 L 283.875,178.4 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="283.875" cy="178.4" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="281.275" y="127.80000000000001" width="5.199999999999989" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,280.875,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Folder buckle</text>
+			</g>
+			<path d="M 318.125,192.8 L 318.125,240.8 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="318.125" cy="240.8" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="315.525" y="190.20000000000002" width="5.199999999999989" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,315.125,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Whack a mole</text>
+			</g>
+			<path d="M 352.375,108.8 L 352.375,154.4 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="352.375" cy="154.4" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="349.775" y="106.20000000000002" width="5.199999999999989" height="5.200000000000003" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,349.375,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Toaster dial</text>
+			</g>
+			<path d="M 386.625,111.2 L 386.625,152 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="386.625" cy="152.0" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="384.025" y="108.6" width="5.199999999999989" height="5.200000000000003" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,383.625,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Breakfast tray</text>
+			</g>
+			<path d="M 420.875,140 L 420.875,173.6 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="420.875" cy="173.6" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="418.275" y="137.4" width="5.199999999999989" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,417.875,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Perceive size</text>
+			</g>
+			<path d="M 455.125,116 L 455.125,144.8 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="455.125" cy="144.8" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="452.525" y="113.4" width="5.199999999999989" height="5.200000000000003" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,452.125,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Sort by size</text>
+			</g>
+			<path d="M 489.375,101.6 L 489.375,122 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="489.375" cy="122.0" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="486.775" y="99.0" width="5.199999999999989" height="5.200000000000003" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,486.375,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Drawer retrieval</text>
+			</g>
+			<path d="M 523.625,152 L 523.625,166.4 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="523.625" cy="166.4" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="521.025" y="149.4" width="5.2000000000000455" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,520.625,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Cloth wrap</text>
+			</g>
+			<path d="M 557.875,161.6 L 557.875,176 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="557.875" cy="176.0" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="555.275" y="159.0" width="5.2000000000000455" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,554.875,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Ring toss</text>
+			</g>
+			<path d="M 592.125,168.8 L 592.125,180.8 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="592.125" cy="180.8" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="589.525" y="166.20000000000002" width="5.2000000000000455" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,589.125,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Thread needle</text>
+			</g>
+			<path d="M 626.375,123.2 L 626.375,128 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="626.375" cy="128.0" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="623.775" y="120.6" width="5.2000000000000455" height="5.200000000000003" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,623.375,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">After-meal cleanup</text>
+			</g>
+			<path d="M 660.625,190.4 L 660.625,185.6 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="660.625" cy="185.6" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="658.025" y="187.79999999999998" width="5.2000000000000455" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,657.625,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Resolve reference</text>
+			</g>
+			<path d="M 694.875,128 L 694.875,113.6 Z" style="stroke: rgb(74%,75%,70%); stroke-linecap: butt; stroke-width: 1.5;"/>
+			<circle cx="694.875" cy="113.6" r="3.6" style="stroke: #fffefa; stroke-linecap: butt; stroke-width: 1; fill: rgb(70%,29%,19%); fill-rule: evenodd;"/>
+			<rect x="692.275" y="125.4" width="5.2000000000000455" height="5.199999999999989" style="stroke: rgb(33%,43%,50%); stroke-linecap: butt; stroke-width: 1.4; fill: #fffefa; fill-rule: evenodd;"/>
+			<g transform=" matrix(0.615661,-0.788011,0.788011,0.615661,691.875,78)">
+				<text x="0" y="0" style="font-family: Helvetica; font-size: 11.5px;fill: rgb(18%,21%,18%); stroke:none;" transform="translate(0,0) scale(1,-1)">Shape to slot</text>
+			</g>
+		</g>
+	</g>
+</svg>

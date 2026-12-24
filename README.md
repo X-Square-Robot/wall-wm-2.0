@@ -13,7 +13,7 @@
 [![Inference](https://img.shields.io/badge/wm--infer-Uni%20%7C%20VAP%20%7C%20VGA-6C5CE7?style=for-the-badge)](wm-infer/README.md)
 [![License](https://img.shields.io/badge/License-Apache--2.0-2E8B57?style=for-the-badge)](LICENSE)
 
-[中文](README-zh.md) · **English** · [🤗 Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0)
+[中文](README-zh.md) · **English** · [Project Page](https://x-square-robot.github.io/wall-wm-2.0/) · [🤗 Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0)
 
 [Project Overview](#-project-overview) · [Model Comparison](#-three-models-at-a-glance) · [VAP](#-vap-unified-text-memory-and-video-action-joint-modeling) · [UNI](#-uni-task-routed-video-action-dual-experts) · [VGA](#-vga-long-horizon-video-world-model-and-action-policy) · [Quick Start](#-quick-start) · [Unified Training](#-unified-training-wm-train) · [Local Inference](#-local-inference)
 

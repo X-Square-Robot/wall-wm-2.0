@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="580" viewBox="0 0 1152 580" role="img" aria-labelledby="title desc">
+<title id="title">WALL-WM 2.0 — Learning from multiple sources</title>
+<desc id="desc">Egocentric video, UMI demonstrations, and X2 robot data converge in shared video-action learning, supporting action generation and video prediction. Source cards are schematic and do not indicate dataset proportions.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 8 8" refX="6.3" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#8b9387"/></marker>
+<style>
+text{font-family:'Helvetica Neue',Arial,sans-serif;fill:#282e29}
+.heading{font-size:24px;font-weight:500;letter-spacing:-.3px}
+.label{font-size:23px;font-weight:500;letter-spacing:-.25px}
+.secondary{font-size:16px;fill:#737b71}
+.source{font-family:'Courier New',monospace;font-size:13px;letter-spacing:1.3px}
+.wire{fill:none;stroke:#8b9387;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.icon{fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</defs>
+<rect width="1152" height="580" fill="#fafaf7"/>
+<text x="32" y="36" class="heading">Multiple sources. Shared learning.</text>
+<text x="1120" y="34" text-anchor="end" font-size="16" letter-spacing="1" font-weight="500" fill="#626b60">WALL-WM 2.0</text>
+
+<rect x="32" y="70" width="336" height="242" rx="12" fill="#edf1e7" stroke="#cbd5bb" stroke-width="1.3"/>
+<text x="56" y="102" class="source" style="fill:#79886d">EGO</text><text x="56" y="133" class="label">Egocentric video</text><text x="200" y="288" text-anchor="middle" class="secondary">First-person observations</text>
+<rect x="408" y="70" width="336" height="242" rx="12" fill="#f4efe4" stroke="#dbd0ba" stroke-width="1.3"/>
+<text x="432" y="102" class="source" style="fill:#9b8b6d">UMI</text><text x="432" y="133" class="label">UMI demonstrations</text><text x="576" y="288" text-anchor="middle" class="secondary">Manipulation experience</text>
+<rect x="784" y="70" width="336" height="242" rx="12" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="808" y="102" class="source" style="fill:#7f98a5">X2</text><text x="808" y="133" class="label">X2 robot data</text><text x="952" y="288" text-anchor="middle" class="secondary">Robot interaction</text>
+<g class="icon" stroke="#79886d">
+<path d="M115 181v-14h20m130 0h20v14M115 235v14h20m130 0h20v-14" stroke="#aebba0"/>
+<path d="m128 236 17-19q7-7 15-4l22 9m90 14-17-19q-7-7-15-4l-22 9"/>
+<path d="m134 244 18-11 25 7m89 4-18-11-25 7"/>
+<path d="M179 182h38v38q0 12-12 12h-14q-12 0-12-12Z" fill="#f6f8f1"/>
+<path d="M217 189h8q10 0 10 11t-10 11h-8M186 173h24"/>
+</g>
+<!-- A schematic handheld gripper represents UMI demonstrations. -->
+<g class="icon" stroke="#9b8b6d">
+<path d="M511 243h132" stroke="#c2b79e"/>
+<rect x="519" y="181" width="30" height="19" rx="3" fill="#fbf8f1"/><circle cx="534" cy="190" r="5"/>
+<path d="m548 193 38 24 17-14M552 180l39 25M560 197l-13 18 11 10 19-17"/>
+<path d="m603 203 20 7-4 16m-29-21-12 16 12 12"/>
+<rect x="596" y="226" width="17" height="17" rx="2" fill="#fbf8f1"/>
+<path d="m515 202-9 13 13 11 12-13"/>
+</g>
+<!-- Two robot arms interact with a shared object. -->
+<g class="icon" stroke="#7f98a5">
+<path d="M854 250h197" stroke="#b5c7cf"/>
+<path d="M870 249v-22l34-36 27 25m102 33v-22l-34-36-27 25"/>
+<circle cx="904" cy="191" r="6" fill="#f6f9fa"/><circle cx="999" cy="191" r="6" fill="#f6f9fa"/>
+<circle cx="870" cy="227" r="5" fill="#f6f9fa"/><circle cx="1033" cy="227" r="5" fill="#f6f9fa"/>
+<path d="m931 216-5 9 8 7m38-16 5 9-8 7"/>
+<rect x="942" y="225" width="19" height="24" rx="2" fill="#f6f9fa"/>
+<path d="M858 254h24m139 0h24"/>
+</g>
+<!-- Sources enter one learning framework; no dataset ratios are implied. -->
+<path d="M200 312v25q0 7 7 7h738q7 0 7-7v-25M576 312v32" class="wire"/>
+<path d="M576 344v20" class="wire" marker-end="url(#arrow)"/>
+<rect x="248" y="372" width="656" height="64" rx="10" fill="#f1f2ec" stroke="#d2d7cb" stroke-width="1.3"/>
+<text x="576" y="412" text-anchor="middle" font-size="26" font-weight="500" letter-spacing="-.3">Shared video-action learning</text>
+<path d="M576 436v26H403v20" class="wire" marker-end="url(#arrow)"/>
+<path d="M576 462h173v20" class="wire" marker-end="url(#arrow)"/>
+<rect x="248" y="490" width="310" height="62" rx="10" fill="#f5e8e1" stroke="#dcbcb0" stroke-width="1.3"/>
+<text x="403" y="528" text-anchor="middle" class="label">Action generation</text>
+<rect x="594" y="490" width="310" height="62" rx="10" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="749" y="528" text-anchor="middle" class="label">Video prediction</text>
+</svg>

@@ -1,0 +1,56 @@
+{
+  "title": "Dexterous manipulation",
+  "metrics": {
+    "task_success_rate_percent": "Percentage of trials that successfully complete the entire task.",
+    "subtask_success_rate_percent": "Percentage of evaluated subtasks completed successfully."
+  },
+  "model_order": [
+    "WALL-WM 2.0",
+    "π0.5"
+  ],
+  "status": "Task and subtask success rates are available for both models on all three tasks.",
+  "tasks": [
+    {
+      "id": "paper-cutting",
+      "task": "Cutting paper",
+      "results": {
+        "WALL-WM 2.0": {
+          "task_success_rate_percent": 88.2,
+          "subtask_success_rate_percent": 95.6
+        },
+        "π0.5": {
+          "task_success_rate_percent": 85.9,
+          "subtask_success_rate_percent": 93.0
+        }
+      }
+    },
+    {
+      "id": "fan",
+      "task": "Unboxing a desk fan",
+      "results": {
+        "WALL-WM 2.0": {
+          "task_success_rate_percent": 91.7,
+          "subtask_success_rate_percent": 99.0
+        },
+        "π0.5": {
+          "task_success_rate_percent": 80,
+          "subtask_success_rate_percent": 92.5
+        }
+      }
+    },
+    {
+      "id": "robot-vacuum",
+      "task": "Assembling a robot vacuum",
+      "results": {
+        "WALL-WM 2.0": {
+          "task_success_rate_percent": 25,
+          "subtask_success_rate_percent": 90.3
+        },
+        "π0.5": {
+          "task_success_rate_percent": 0,
+          "subtask_success_rate_percent": 75.0
+        }
+      }
+    }
+  ]
+}
