@@ -51,6 +51,7 @@ def test_bundled_component_licenses_are_distribution_metadata():
         'third_party/cameractrl/LICENSE',
         'third_party/pytorch/LICENSE',
         'third_party/fused-muon/LICENSE',
+        'third_party/diffsynth-studio/LICENSE',
     } <= set(project['license-files'])
     for relative in project['license-files']:
         assert (ROOT / relative).is_file(), relative

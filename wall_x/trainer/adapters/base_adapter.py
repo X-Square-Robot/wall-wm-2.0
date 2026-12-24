@@ -53,7 +53,7 @@ def load_x2r_data_config(cfg):
     - Otherwise (Path C — pure TrainConfig), delegate to
       ``build_x2r_data_config(cfg)`` directly.
 
-    Non-x2robot backends (lerobot, x2robot_v2) build their own dataset
+    Non-x2robot backends (lerobot, x2robot_v2, uni_npz, vga_35b_events) build their own dataset
     lazily inside the adapter's fast-path and never consume an
     ``X2RDataConfig``. Return ``None`` so the legacy build code (which
     reads x2robot-v2-only fields like ``image_history_length``) is not
@@ -61,7 +61,7 @@ def load_x2r_data_config(cfg):
     will fail loudly rather than silently using stale state.
     """
     dataset_type = getattr(cfg.data, "dataset_type", "x2robot")
-    if dataset_type in ("x2robot_v2", "lerobot", "uni_npz"):
+    if dataset_type in ("x2robot_v2", "lerobot", "uni_npz", "vga_35b_events"):
         return None
 
     # x2robot_dataset (v1) is deprecated and absent from inference-only envs.

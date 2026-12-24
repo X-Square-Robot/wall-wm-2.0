@@ -1,10 +1,11 @@
-# VAP、VGA、uni 三种训练范式对比
+# VAP、VGA、uni、VGA-35B 四种训练范式对比
 
-后续三个训练范式严格定义为：
+后续四个训练范式严格定义为：
 
 1. **VAP**：`model_type=vap`，Causal Interleaved Video–Action Modeling；
 2. **VGA**：`model_type=wan`，Video-Guided Action Prediction；
-3. **uni**：`model_type=uni`，Joint Video–Action Prediction。
+3. **uni**：`model_type=uni`，Joint Video–Action Prediction；
+4. **VGA-35B**：`model_type=vga_35b`，在 MiniMax-H3 视频 DiT 上分两阶段训练视频 LoRA 和逐层配对的动作专家。
 
 凡涉及 legacy VAP 的 **T5、1536 动作宽度、旧 text cross-attention、旧 VAP checkpoint 和 legacy prefix-KV decode**，都不混入 VAP 的讨论。
 
@@ -12,30 +13,31 @@
 
 # 一、先给出最核心的区别
 
-可以用三句话概括：
+可以用四句话概括：
 
 - **VAP 研究的是：文本、历史、初始条件和交错视频—动作阶段，如何在同一个 joint-attention 序列中相互读取。**
 - **uni 研究的是：不同条件生成任务如何路由到 Video/Action 双专家，以及每个任务允许哪些跨模态信息可见。**
 - **VGA 研究的是：长时程机器人控制中，视频未来预测、rolling history 和 128 步动作计划如何联合工作。**
+- **VGA-35B 研究的是：把 VGA 中动作逐层读取视频 K/V 的做法放到 MiniMax-H3 视频 DiT 上，一次生成整个事件的视频和动作。**
 
 ## 总览对比
 
-| 维度 | VAP | uni | VGA |
-|---|---|---|---|
-| 核心范式 | 统一文本/记忆/视频/动作 joint-attention IVAVA | 任务路由式 Video/Action Flow | 视频世界模型 + 长时程动作 Policy |
-| 视频基座 | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B |
-| 文本编码器 | **冻结 Qwen3.5 + 可训练 projector** | 冻结 T5 | 冻结 T5 |
-| 视频 Expert | width 3072、FFN 14336、30 层、24 heads | width 3072、FFN 14336、30 层、24 heads | width 3072、FFN 14336、30 层、24 heads |
-| 动作 Expert | **width 1024**，30 层、24 heads | **width 1024、FFN 4096**，30 层、24 heads | width 1536、FFN 7168、30 层、24 heads |
-| 文本进入方式 | **直接进入统一 joint self-attention，并逐层更新** | 作为 Video/Action 的 context 条件 | T5 context；不使用 CLIP |
-| 跨模态结构 | Text/Memory/I/A/V 同一 joint sequence | Video/Action 双专家，按 task role 混合 K/V | Video DiT + Action Tower 的 MoT |
-| 训练轨迹组织 | `[Text; Memory; I; A0; V0; A1; V1]` | `ti2a/ti2va/ti2v/tia2v/tiv2a` | 当前视频/历史 + 128 步动作计划 |
-| 动作 horizon | 继承 IVAVA recipe，常见 64 或 80 | 固定 32 | 固定 128，即 4×32 chunks |
-| 当前动作维度 | 由 task DOF 决定，当前机器人配方通常 20 | 当前正式配方 26 | EE20 |
-| 历史机制 | 可选 prefix Memory/I | 5 帧 history、interval 32、独立 KV cache | 17 帧 latent rolling history |
-| 多相机方式 | 多视角 token + 显式 `view_ids` | 模型就绪的 NPZ 视频输入 | 三相机拼接为单个 mosaic |
-| 数据任务配比 | 以 paired IVAVA 轨迹为主，无 uni 式 task_mix | **`ti2va:ti2v=4:1`** | 联合视频+动作样本为主，数据源配比由独立 data recipe 控制 |
-| 主要应用 | 新一代统一视频—动作预训练范式 | 多任务条件生成与固定 H32 控制 | 长时程机器人控制与动作规划 |
+| 维度 | VAP | uni | VGA | VGA-35B |
+|---|---|---|---|---|
+| 核心范式 | 统一文本/记忆/视频/动作 joint-attention IVAVA | 任务路由式 Video/Action Flow | 视频世界模型 + 长时程动作 Policy | 视频 LoRA + 逐层配对的动作专家，单事件视频→动作 |
+| 视频基座 | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | Wan2.2-TI2V-5B | MiniMax-H3 视频 DiT（冻结，训练 rank 384 LoRA） |
+| 文本编码器 | **冻结 Qwen3.5 + 可训练 projector** | 冻结 T5 | 冻结 T5 | 冻结 Qwen3-VL（50 层，读关键帧图像和指令） |
+| 视频 Expert | width 3072、FFN 14336、30 层、24 heads | width 3072、FFN 14336、30 层、24 heads | width 3072、FFN 14336、30 层、24 heads | width 5376、FFN 14336、50 层、56 heads |
+| 动作 Expert | **width 1024**，30 层、24 heads | **width 1024、FFN 4096**，30 层、24 heads | width 1536、FFN 7168、30 层、24 heads | **width 1024、FFN 2731**，50 层、56 heads |
+| 文本进入方式 | **直接进入统一 joint self-attention，并逐层更新** | 作为 Video/Action 的 context 条件 | T5 context；不使用 CLIP | projector + 2 层 refiner 后成为事件序列成员，参与 joint self-attention 并逐层更新 |
+| 跨模态结构 | Text/Memory/I/A/V 同一 joint sequence | Video/Action 双专家，按 task role 混合 K/V | Video DiT + Action Tower 的 MoT | 视频块 i 与动作块 i 逐层配对：动作读同层视频 K/V，视频不读动作 |
+| 训练轨迹组织 | `[Text; Memory; I; A0; V0; A1; V1]` | `ti2a/ti2va/ti2v/tia2v/tiv2a` | 当前视频/历史 + 128 步动作计划 | 单事件序列 `[text; C; audio; video]`，阶段 B 另有动作 slot |
+| 动作 horizon | 继承 IVAVA recipe，常见 64 或 80 | 固定 32 | 固定 128，即 4×32 chunks | 随事件帧数 F 变化，`2×(F−1)` 步 |
+| 当前动作维度 | 由 task DOF 决定，当前机器人配方通常 20 | 当前正式配方 26 | EE20 | EE20，相对片段首帧末端位姿 |
+| 历史机制 | 可选 prefix Memory/I | 5 帧 history、interval 32、独立 KV cache | 17 帧 latent rolling history | 无 history，每个事件独立 |
+| 多相机方式 | 多视角 token + 显式 `view_ids` | 模型就绪的 NPZ 视频输入 | 三相机拼接为单个 mosaic | 三相机拼接为 576×512 mosaic |
+| 数据任务配比 | 以 paired IVAVA 轨迹为主，无 uni 式 task_mix | **`ti2va:ti2v=4:1`** | 联合视频+动作样本为主，数据源配比由独立 data recipe 控制 | 事件清单按 `sources` 权重抽样；阶段 A 只训视频，阶段 B 只训动作 |
+| 主要应用 | 新一代统一视频—动作预训练范式 | 多任务条件生成与固定 H32 控制 | 长时程机器人控制与动作规划 | 一条指令生成整个事件的视频和开环动作 |
 
 ---
 
@@ -335,13 +337,61 @@ VGA 使用：
 
 它更关注长时程连续控制，而不是 uni 那种固定 5 帧、interval 32 的 history cache，也不是 VAP 的统一 prefix Memory。
 
+## 4. VGA-35B：MiniMax-H3 视频 DiT、逐层配对 Action Expert 和单事件序列
+
+VGA-35B 保留 VGA "动作读取视频 K/V" 的思路，但视频底座、文本条件、视频 K/V 的来源和时间组织都与 VGA 不同。
+
+### 4.1 视频 backbone 与文本条件
+
+- MiniMax-H3 视频 DiT，不是 Wan2.2-TI2V-5B；
+- DiT width 5376、FFN 14336；
+- 50 层、56 heads（head dim 128）；
+- 24 通道 VAE latent；
+- 基座冻结，只训练 LoRA。
+
+每个事件组成一段序列：
+
+```text
+[text | C | audio | video]
+```
+
+- text：冻结的 Qwen3-VL（50 层）编码关键帧图像和指令，经 projector 与 2 层 token refiner 后进入序列，并逐层更新；
+- C：关键帧的 clean latent，作为独立条件块；
+- audio：静音 latent 按单独采样的 audio timestep 加噪后输入，不计 loss；
+- video：加噪的视频 latent。
+
+段内是非因果 joint self-attention，每个事件的 RoPE 时间从 0 开始；多个事件打包进同一 varlen 序列，但彼此不可见。与 VGA 相比，文本不是 T5 context，而是序列成员，这一点更接近 VAP。
+
+### 4.2 Action Expert：逐层配对读取视频 K/V
+
+- hidden 1024；
+- FFN 2731；
+- 50 层，与视频块一一配对；
+- 注意力 56 heads × 128，与视频块相同；
+- 输出 20 维；
+- embodiment embedding（4 类）与动作 timestep 一起作为条件。
+
+```text
+第 i 层 = 视频块 i + 动作块 i
+动作块 i 读取：动作自身 K/V + 视频块 i 使用的 K/V
+视频块不读取动作 token
+```
+
+动作块 i 由视频块 i 合并阶段 A LoRA 后的权重缩放初始化，输出 head 和 embodiment 表零初始化。VGA 的 Action Tower 是 width 1536、30 层，与 Video DiT 同步去噪；VGA-35B 的视频侧在阶段 B 冻结，只提供 K/V。
+
+### 4.3 三相机拼图与 History
+
+- face 384×512 在上，左右腕各 192×256 在下，拼成 576×512 画布（VGA 为 384×320）；
+- 不使用 history：每个事件独立成段，推理不保存会话状态；
+- 动作输入没有 proprio token，follower 末端位姿只作为相对动作的锚点。
+
 ---
 
 # 三、训练数据和配比的详细差异
 
 ## 1. 先区分四种“配比”
 
-讨论三者时，必须分别说明：
+讨论四者时，必须分别说明：
 
 1. **任务类型配比**：例如 `ti2va:ti2v=4:1`；
 2. **样本是否同时具有视频与动作标签**；
@@ -487,6 +537,33 @@ VGA 的底层数据来源比例由独立 X2Robot data recipe 决定，包括：
 
 因此不能简单给 VGA 写一个固定的“视频:动作=1:1 数据配比”。
 
+## 5. VGA-35B：事件清单 + `sources` 权重，两阶段分别监督视频和动作
+
+VGA-35B 不使用 VGA 的 data recipe，而是读取事件清单（`dataset_type=vga_35b_events`），每行一个事件，字段见 `wall_x/data/backends/vga_35b/build.py`。
+
+```yaml
+sources:
+  - {manifest: "${VGA_35B_MANIFEST}", weight: 1.0}
+```
+
+- 每个事件先按 `weight` 选清单，再在清单内均匀抽一行；当前 recipe 只有一个清单；
+- 事件帧数 13–158，更长的随机裁剪；
+- 按 token 预算打包：阶段 A 每包 36344 token，阶段 B 每包 65000 token，每包最多 16 个事件；
+- caption 从事件的 `text_pool` 中抽取；阶段 A 的文本 dropout 为 0.05，阶段 B 为 0。
+
+样本组织与 VGA 的关键区别是：
+
+- 阶段 A 只有视频目标；
+- 阶段 B 只对带动作标签的事件计算动作 loss；
+- 不存在 VGA 那种每条样本同时训练视频和动作的联合 loss。
+
+阶段 B 的动作标签：
+
+- 要求 `skip=2`，共 `2×(F−1)` 个动作 slot；
+- 20 维：双臂各 3 维位置、6 维 rot6D、1 维夹爪，位置和旋转都相对片段首帧的 follower 末端位姿；
+- 按 embodiment 的逐 slot `min`/`delta` 归一化到 [-1, 1]，夹爪按 `gripper_range` 归一化；
+- embodiment 共 4 类（`embodiment_0`–`embodiment_3`）；`embodiment_3` 允许部分动作元素缺失，只在有效元素上计 loss；推理只接受 `embodiment_0`–`embodiment_2`。
+
 ---
 
 # 四、训练方式的详细差异
@@ -621,13 +698,54 @@ VGA 的训练核心是：
 
 性能测试的 GA1 不是 formal 训练语义，比较性能时必须同时说明 world size 和 global batch。
 
-## 4. 三者 History 训练语义对比
+## 4. VGA-35B：先训视频 LoRA，再在冻结视频上训动作专家
+
+阶段 A（`stage: video_lora`）：
+
+- 在 2 层 token refiner 和 50 个视频块上注入 rank 384 LoRA，只训练 LoRA；
+- 视频 timestep 按 shift 12.0 采样，目标为 `eps − x0`，按事件计算视频 MSE；
+- 可选区域加权，当前 recipe 中腕部区域 ×2.0、夹爪区域 ×1.5；
+- 没有动作分支和动作 loss。
+
+阶段 B（`stage: action_expert`）：
+
+- 载入阶段 A 导出的 LoRA（`lora_strength=0.7`），视频 DiT 冻结，视频侧前向不求梯度，只为动作提供每层 K/V；
+- 视频不做完整去噪训练，每个事件的视频噪声水平在 `video_sigma` 区间 [0.2833, 0.3833] 内采样；
+- 每个事件一个动作 timestep（shift 12.0），目标为 `eps − a0`，只在受监督的有效元素上计算 MSE；
+- 没有视频 loss。
+
+与 VGA 的对比：
+
+- VGA 是 `mot_synchronous_denoising=true`，视频和动作联合 forward/loss；VGA-35B 是两个阶段分别训练视频和动作；
+- VGA 的动作按 4×32 chunk 设 timestep（`per_chunk`）；VGA-35B 每个事件一个动作 timestep，动作长度随事件变化；
+- VGA 有 rolling history 和 context/proprio dropout；VGA-35B 没有 history，也没有 proprio 输入。
+
+推理同样分两段：先在无动作 token 的情况下去噪视频，再把结果重新加噪到 `video_sigma` 区间中点，缓存一次每层视频 K/V，动作专家在这份缓存上去噪动作。
+
+当前优化配置：
+
+| 项目 | 阶段 A | 阶段 B |
+|---|---|---|
+| 优化器 | AdamW | AdamW |
+| LR | 1e-4 | 8.978034e-5 |
+| betas | 0.9/0.95 | 0.95/0.999 |
+| weight decay | 0.01 | 0.01 |
+| grad clip | 1.0 | 3.0 |
+| warmup / steps | 500 / 60000，cosine | 400 / 20000，cosine |
+| EMA | 0.9999 | 0.999 |
+| batch/GPU、GA | 1 pack、GA1 | 1 pack、GA1 |
+| gradient checkpointing | 33 层 | 关 |
+
+两阶段都使用 FSDP2 `hybrid_shard`、BF16、FP32 gradient reduction，可训练参数保存 FP32 master，不支持 DMuon；checkpoint 的模型权重只含可训练参数及其 EMA，另存 optimizer、scheduler 和数据状态；冻结权重在启动和恢复时重新加载。
+
+## 5. 四者 History 训练语义对比
 
 | 模型 | History 结构 | 当前训练方式 |
 |---|---|---|
 | VAP | 可选 prefix Memory/I，进入统一 joint sequence | 按 prefix 有效性和生成隔离规则参与 joint attention；不是 uni 式独立 KV cache |
 | uni | 5 帧 history、interval 32、独立 prefill/KV cache | 当前 `history_trainable=false` |
 | VGA | 17 帧 latent rolling history | `mot_detach_history_kv=false`，历史路径参与当前 MoT 计算图 |
+| VGA-35B | 无 history；每个事件单独成段，RoPE 从 0 开始，同一 pack 内的事件互不可见 | 不涉及 history |
 
 所以“都能使用历史”只是表面相似，实际的：
 
@@ -697,6 +815,24 @@ VGA 更适合：
 
 > **视频预测不只是生成结果，也是长时程 Policy 的世界建模信号。**
 
+## 4. VGA-35B：单事件的视频—动作生成
+
+VGA-35B 更适合：
+
+- 一条指令加当前三视角图像，一次生成整个事件的视频和动作；
+- 动作长度随事件帧数变化，按开环方式执行；
+- 在大视频底座上用 LoRA 适配机器人视频，再单独训练动作专家；
+- 同时需要预测视频和动作：推理返回视频、latent，以及归一化、相对锚点位姿和与输入 `state` 同坐标系的三种动作。
+
+它当前不应被理解为：
+
+- 带 rolling history 的连续闭环控制：每次调用是一个独立事件，不保存会话状态；
+- VGA checkpoint 或数据 recipe 的扩展：底座、文本编码器、动作表示和数据格式都不同。
+
+它更准确的价值是：
+
+> **先用大视频底座生成事件级视频，再让动作专家逐层读取该视频的 K/V，得到整个事件的动作。**
+
 ---
 
 # 六、VAP 与 uni 最容易混淆的地方
@@ -744,7 +880,11 @@ VGA 更适合：
 | 需要 Wan2.2-TI2V-5B 视频模型、长时程 rolling memory | **VGA** |
 | 需要 128×20 长动作计划和真机 Policy | **VGA** |
 | 需要视频世界模型辅助长期动作规划 | **VGA** |
+| 需要 MiniMax-H3 视频底座，分阶段训练视频 LoRA 和动作专家 | **VGA-35B** |
+| 一条指令生成整个事件的视频和开环动作，不需要 history | **VGA-35B** |
 
 最凝练地说：
 
 > **VAP 的重点是“统一序列中的模态与阶段关系”；uni 的重点是“任务路由与信息可见性”；VGA 的重点是“长时程历史、视频未来和动作计划”。**
+>
+> **VGA-35B 的重点是“大视频底座上的单事件生成，以及逐层读取视频 K/V 的动作专家”。**

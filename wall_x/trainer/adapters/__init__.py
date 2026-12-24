@@ -108,6 +108,7 @@ ADAPTER_SPECS = (
     AdapterSpec("wall_x.trainer.adapters.vga_model_adapter", "VGAAdapter", ("wan",), eager=True),
     AdapterSpec("wall_x.trainer.adapters.vap_model_adapter", "VAPAdapter", ("vap",), eager=True),
     AdapterSpec("wall_x.trainer.adapters.uni_model_adapter", "UniAdapter", ("uni",), eager=True),
+    AdapterSpec("wall_x.trainer.adapters.vga_35b_model_adapter", "VGA35BAdapter", ("vga_35b",), eager=True),
     AdapterSpec("wall_x.trainer.adapters.pi0_model_adapter", "PI0Adapter", ("pi0", "pi05"), True),
 )
 _ADAPTER_SPECS_BY_CLASS_NAME = {spec.class_name: spec for spec in ADAPTER_SPECS}
@@ -173,7 +174,7 @@ def __dir__() -> list[str]:
     return sorted(set(globals()) | set(_ADAPTER_SPECS_BY_CLASS_NAME))
 
 
-# Default VAP, uni and VGA imports fail visibly here. Other model integrations
+# Default VAP, uni, VGA and VGA-35B imports fail visibly here. Other model integrations
 # are selected explicitly through the registry or their historical class export.
 for _spec in ADAPTER_SPECS:
     if _spec.eager:
@@ -186,6 +187,7 @@ __all__ = [
     "VGAAdapter",
     "VAPAdapter",
     "UniAdapter",
+    "VGA35BAdapter",
     "VLAdapter",
     "PI0Adapter",
     "Qwen2_5Adapter",

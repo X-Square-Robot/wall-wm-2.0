@@ -1,0 +1,86 @@
+# VGA-35B stage A: LoRA adapters on the MiniMax-H3 video DiT, event video loss.
+model_type: vga_35b
+task:
+  dof_config:
+    master_left_ee_cartesian_pos_relative: 3
+    master_left_ee_rotation_6D_relative: 6
+    master_left_gripper: 1
+    master_right_ee_cartesian_pos_relative: 3
+    master_right_ee_rotation_6D_relative: 6
+    master_right_gripper: 1
+  agent_pos_config:
+    follow_left_ee_cartesian_pos: 3
+    follow_left_ee_rotation_6D: 6
+    follow_left_gripper: 1
+    follow_right_ee_cartesian_pos: 3
+    follow_right_ee_rotation_6D: 6
+    follow_right_gripper: 1
+  action_horizon: 0
+model:
+  stage: video_lora
+  base_dir: ${VGA_35B_ASSETS}/FL2VA
+  silence_latents: ${VGA_35B_ASSETS}/silence_audio_latents.safetensors
+  save_trainable_only: true
+  lora_rank: 384
+  lora_init_seed: 0
+  shift: 12.0
+  text_dropout: 0.05
+  text_dropout_seed: 0
+  # Canvas boxes [y0, x0, y1, x1] per layout and level; the loss weight of a latent cell is the
+  # product of the factors of the levels whose boxes cover it.
+  region_weight:
+    boxes:
+      triple_main_top:
+        wrist: [[384, 0, 576, 256], [384, 256, 576, 512]]
+        gripper: [[448, 0, 576, 256], [448, 256, 576, 512]]
+      single_face:
+        hand: [[128, 128, 384, 448]]
+    levels: {wrist: 2.0, gripper: 1.5, hand: 1.0}
+data:
+  dataset_type: vga_35b_events
+  sources:
+    - {manifest: "${VGA_35B_MANIFEST}", weight: 1.0}
+  video_root: ${VGA_35B_VIDEOS}
+  max_tokens_per_pack: 36344  # memory use grows with this pack size
+  max_events_per_pack: 16
+  num_workers: 4
+hyperparams:
+  num_epoch: 1
+  batch_size_per_gpu: 1
+  gradient_accumulation_steps: 1
+  seed: 0
+  deterministic_algorithms: true
+  ema_decay: 0.9999
+  optimizer:
+    optimizer_type: adamw
+    learning_rate: 1.0e-4
+    betas: [0.9, 0.95]
+    weight_decay: 0.01
+    eps: 1.0e-8
+    fused: false
+    foreach: true
+    max_grad_norm: 1.0
+  scheduler:
+    scheduler_type: cosine
+    num_warmup_steps: 500
+    num_training_steps: 60000
+distributed:
+  backend: fsdp2
+  use_mixed_precision: true
+  bf16: true
+  use_gradient_checkpointing: true
+  gradient_checkpoint_num_layers: 33
+  fsdp:
+    sharding_strategy: hybrid_shard
+    reduce_dtype: fp32
+logging:
+  use_wandb: false
+  enable_validation: false
+  log_interval: 10
+  save_interval: 2000
+checkpoint:
+  save_path: ${VGA_35B_OUTPUT}
+  restore_dataset_state: true
+debug:
+  module_metrics: false
+  module_metrics_include_backward: false

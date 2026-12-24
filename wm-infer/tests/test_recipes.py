@@ -12,7 +12,7 @@ from wm_infer.models.vga.checkpoint import verify_ema_recipe
 def test_recipes_validate_without_model_imports():
     code = """import sys
 from wm_infer.config import read_config
-for name in ("uni", "vap/single_frame", "vap/ar", "vga", "vga/rcm"):
+for name in ("uni", "vap/single_frame", "vap/ar", "vga", "vga/rcm", "vga_35b"):
     assert read_config(name).model_type == name.split("/")[0]
 assert "torch" not in sys.modules
 assert not any(x.startswith("wm_infer.models.") for x in sys.modules)

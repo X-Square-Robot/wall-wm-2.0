@@ -1,6 +1,6 @@
 include README.zh-CN.md
-include docs/quickstart.md docs/uni.md docs/vap.md docs/vga.md
-include docs/quickstart.zh-CN.md docs/uni.zh-CN.md docs/vap.zh-CN.md docs/vga.zh-CN.md
+include docs/quickstart.md docs/uni.md docs/vap.md docs/vga.md docs/vga-35b.md
+include docs/quickstart.zh-CN.md docs/uni.zh-CN.md docs/vap.zh-CN.md docs/vga.zh-CN.md docs/vga-35b.zh-CN.md
 include docs/examples/uni-current.png
 include docs/figures/uni-inference.png
 include docs/figures/vap-continuous-inference.png docs/figures/vga-planning.png

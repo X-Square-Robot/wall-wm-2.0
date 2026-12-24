@@ -4,11 +4,13 @@
 `module-metrics-example.yaml`。模型结构、数据后端和模型专属配置统一放在
 `configs/models/<family>/`，不散落到 Python 模型包中。
 
-三个模型的完整默认最优配置位于：
+VAP、uni、VGA 的完整默认最优配置位于：
 
 - `configs/models/vap/optimized_infra.yaml`（`model_type: vap`，生产 infra 模板）
 - `configs/models/uni/optimized_infra.yaml`（`model_type: uni`）
 - `configs/models/vga/optimized_infra.yaml`（`model_type: wan`）
+
+VGA-35B 的两阶段训练配方位于 `configs/models/vga_35b/stage_a.yaml` 和 `stage_b.yaml`（`model_type: vga_35b`）。
 
 这些文件均可由 `wall_x.config.loader.load_config` 单独加载。运行前按文件中的 `${...}`
 设置模型资产、数据和输出目录环境变量。

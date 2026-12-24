@@ -24,10 +24,11 @@ Run the command for your model from the source directory. The name in brackets s
 | Uni | `python -m pip install '.[uni]'` |
 | VAP | `python -m pip install '.[vap]'` |
 | VGA | `python -m pip install '.[vga]'` |
+| VGA-35B | `python -m pip install '.[vga_35b,fa4]'` |
 
 ### Install from a .whl file
 
-Pass the path to your downloaded `.whl` file. Add `[uni]`, `[vap]` or `[vga]` to install that model's dependencies.
+Pass the path to your downloaded `.whl` file. Add `[uni]`, `[vap]`, `[vga]` or `[vga_35b,fa4]` to install that model's dependencies.
 
 ```bash
 python -m pip install './wm_infer-0.1.0-py3-none-any.whl[uni]'
@@ -156,6 +157,41 @@ Each prediction produces a new set of actions.
 | 4 | `window-3.npz` | Build a new plan | `vga-sequence/window-0003/action.npy` |
 
 Run `cat vga-sequence/window-*/run.json` to read each prediction's `replanned` field. A value of `true` means the model generated a new prediction of the upcoming scene on that call. [Use your own inputs and scaling values](vga.md)
+
+## VGA-35B
+
+VGA-35B needs one CUDA GPU and the `vga_35b` and `fa4` extras. At the default 64 frames, a prediction peaks at about 144 GB of GPU memory (`nvidia-smi`).
+
+Download the [VGA-35B weights and configuration](https://huggingface.co/x-square-robot/wall-wm-2.0/tree/main/vga_35b) from Hugging Face. They are saved to `checkpoints/vga_35b/`.
+
+```bash
+hf download x-square-robot/wall-wm-2.0 --include 'vga_35b/*' --local-dir checkpoints
+```
+
+Next, download the MiniMax-H3 FL2VA files to `assets/minimax-h3/`. They take about 134 GiB of disk space.
+
+```bash
+hf download MiniMaxAI/MiniMax-H3 --include 'FL2VA/*' \
+  --revision 12253298adb81e36757eabebb81d2ba1c0cc70cc --local-dir assets/minimax-h3
+```
+
+Both are licensed under the MiniMax H3 Community License Agreement, except the Qwen3-VL-32B text encoder in the FL2VA files, which is licensed under Apache 2.0; see the [license section of the guide](vga-35b.md#license) for details.
+
+### Predict one event
+
+Generate an example observation and predict one event from it: a video of the event and the action sequence, which is meant to be executed open loop.
+
+```bash
+python examples/generate_observations.py vga_35b vga-35b-observations --windows 1
+wm-infer run --config vga_35b --weights checkpoints/vga_35b \
+  --asset-dir assets/minimax-h3/FL2VA \
+  --dataset-type embodiment_0 \
+  --instruction 'Place the cup on the tray' \
+  --input vga-35b-observations/window-0.npz \
+  --output vga-35b-output
+```
+
+Read `vga-35b-output/action.npy` for the predicted targets of both arms. With the default 64 frames, the array has shape `[126, 20]`. Positions and orientations use the same coordinate frame as the input pose. `vga-35b-output/video.npy` holds the 64 predicted frames. [Embodiments, frame count and output files](vga-35b.md)
 
 ## Wan assets
 

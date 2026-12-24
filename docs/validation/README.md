@@ -4,7 +4,7 @@ This directory documents reproducible validation entry points. It does not
 contain machine-bound reports, performance records, checkpoints, private data
 paths or stored claims that the current revision has passed production tests.
 
-- [Default configurations](DEFAULT_CONFIGS.md) lists the three model recipes
+- [Default configurations](DEFAULT_CONFIGS.md) lists the model recipes
   and their strict-loading commands.
 - [Testing](TESTING.md) lists the offline regression commands and their scope.
 
