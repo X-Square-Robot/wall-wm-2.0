@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="687" viewBox="0 0 1152 687" role="img" aria-labelledby="title description">
+  <title id="title">WALL-WM-2.0-VGA — Event-Based Video Prediction Guided Action Learning</title>
+  <desc id="description">The video expert generates a visual plan from the event caption and visual context at plan refresh. The action expert reads cached plan keys and values by content, using current views and measured robot state on every call. After the robot executes a prefix of an action chunk, fresh observations condition the next chunk. The same plan guides successive chunks until replanning.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="m0 0 8 4-8 4z" fill="#717d76"/></marker>
+    <marker id="cache-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="m0 0 8 4-8 4z" fill="#305f7b"/></marker>
+    <style>
+      .action-ink {fill:#a8442b}
+      .video-ink {fill:#305f7b}
+      .context-ink {fill:#4d6857}
+      .action-card {fill:#fbf1eb;stroke:#ddb3a2}
+      .video-card {fill:#eef5f8;stroke:#a6c0ce}
+      .context-card {fill:#eff4ef;stroke:#c1d0c4}
+      .neutral-card {fill:#f4f4f0;stroke:#d5d8d0}
+      text {font-family:'Helvetica Neue',Arial,sans-serif;fill:#28322b}
+      .title {font-size:23px;font-weight:500;letter-spacing:-.5px;fill:#282e29}
+      .brand {font-size:18px;font-weight:500;letter-spacing:1px;fill:#282e29}
+      .label {font-size:20px;font-weight:550;letter-spacing:-.3px}
+      .note {font-size:15px;fill:#59675c}
+      .minor {font-size:14px;fill:#59675c}
+      .math {font:italic 29px Georgia,'Times New Roman',serif}
+      .sub {font-size:17px;baseline-shift:sub}
+      .wire,.branch {fill:none;stroke:#717d76;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+      .wire {marker-end:url(#arrow)}
+      .cache {fill:none;stroke:#305f7b;stroke-width:2.2;marker-end:url(#cache-arrow)}
+      .execute {fill:#a8442b;font-size:14px}
+      .icon {fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .outline {fill:none;stroke:#717d76;stroke-width:2;opacity:0}
+      .action-card + .outline {stroke:#a8442b}
+      .context-card + .outline {stroke:#4d6857}
+      @media screen and (prefers-reduced-motion:no-preference) {
+        .outline {animation:step 10s linear infinite;animation-delay:var(--delay,0s)}
+      }
+      @keyframes step {0%,2%{opacity:0}5%,17%{opacity:.86}20%,100%{opacity:0}}
+    </style>
+  </defs>
+  <rect width="1152" height="687" fill="#fafaf7"/>
+  <text x="32" y="44" class="title">Event-Based Video Prediction Guided Action Learning</text>
+  <text x="1120" y="42" class="brand" text-anchor="end">WALL-WM-2.0-VGA</text>
+  <path d="M32 63H1120" stroke="#dce0d6"/>
+
+  <svg width="100%" height="100%" viewBox="0 0 1040 620">
+  <rect x="24" y="78" width="992" height="321" rx="14" fill="#fdfdfb" stroke="#d5dcd2"/>
+  <text x="48" y="109" font-size="17" font-weight="550">Closed-loop inference</text>
+  <text x="991" y="109" text-anchor="end" class="note">Chunk autoregression</text>
+
+  <!-- One plan spans multiple executions. The two observation nodes follow prefix execution. -->
+  <g text-anchor="middle">
+    <g transform="translate(48 132)">
+      <rect width="162" height="71" rx="8" class="neutral-card"/>
+      <rect class="outline" x="-3" y="-3" width="168" height="77" rx="10"/>
+      <text x="81" y="33" class="math">P + A<tspan class="sub">t</tspan></text>
+      <text x="81" y="57" class="minor">Plan + first chunk</text>
+    </g>
+    <text x="252" y="155" class="execute">Execute</text><path class="wire" d="M216 166h71"/><text x="252" y="189" class="execute">prefix</text>
+    <g transform="translate(295 132)">
+      <rect width="154" height="71" rx="8" class="context-card"/>
+      <rect class="outline" style="--delay:2s" x="-3" y="-3" width="160" height="77" rx="10"/>
+      <text x="77" y="33" class="math context-ink">O<tspan class="sub">t+1</tspan>, s<tspan class="sub">t+1</tspan></text>
+      <text x="77" y="57" class="minor">New views + state</text>
+    </g>
+    <path class="wire" d="M453 166h17"/>
+    <g transform="translate(476 132)">
+      <rect width="138" height="71" rx="8" class="action-card"/>
+      <rect class="outline" style="--delay:4s" x="-3" y="-3" width="144" height="77" rx="10"/>
+      <text x="69" y="33" class="math action-ink">A<tspan class="sub">t+1</tspan></text>
+      <text x="69" y="57" class="minor">Next chunk</text>
+    </g>
+    <text x="655" y="155" class="execute">Execute</text><path class="wire" d="M620 166h70"/><text x="655" y="189" class="execute">prefix</text>
+    <g transform="translate(698 132)">
+      <rect width="151" height="71" rx="8" class="context-card"/>
+      <rect class="outline" style="--delay:6s" x="-3" y="-3" width="157" height="77" rx="10"/>
+      <text x="75.5" y="33" class="math context-ink">O<tspan class="sub">t+2</tspan>, s<tspan class="sub">t+2</tspan></text>
+      <text x="75.5" y="57" class="minor">New views + state</text>
+    </g>
+    <path class="wire" d="M853 166h17"/>
+    <g transform="translate(876 132)">
+      <rect width="116" height="71" rx="8" class="action-card"/>
+      <rect class="outline" style="--delay:8s" x="-3" y="-3" width="122" height="77" rx="10"/>
+      <text x="58" y="33" class="math action-ink">A<tspan class="sub">t+2</tspan></text>
+      <text x="58" y="57" class="minor">Next chunk</text>
+    </g>
+  </g>
+
+  <!-- Separate outputs into the initial plan and the successive action chunks. -->
+  <path class="wire" d="M93 284v-76"/>
+  <path class="branch" d="M856 284v-46"/>
+  <path class="wire" d="M856 238H169v-30"/>
+  <path class="wire" d="M545 238v-30"/>
+  <path class="wire" d="M856 238h78v-30"/>
+  <g>
+    <rect x="60" y="284" width="298" height="86" rx="10" class="video-card"/>
+    <text x="82" y="319" class="label video-ink">Video expert</text>
+    <text x="82" y="347" class="note">Generate a visual plan</text>
+    <g class="icon" stroke="#305f7b" transform="translate(301 311)">
+      <rect x="0" y="0" width="35" height="26" rx="4"/><path d="M9 0v26m17-26v26"/>
+    </g>
+    <text x="520" y="307" text-anchor="middle" font-size="18" font-weight="550" class="video-ink">Cached plan K/V</text>
+    <path d="M359 325H678" class="cache"/>
+    <text x="520" y="351" text-anchor="middle" class="note">Read by content</text>
+    <rect x="684" y="284" width="296" height="86" rx="10" class="action-card"/>
+    <text x="706" y="319" class="label action-ink">Action expert</text>
+    <text x="706" y="347" class="note">Predict an action chunk</text>
+    <g class="icon" stroke="#a8442b" transform="translate(921 310)">
+      <path d="M0 25c11 0 13-17 23-17h14m-5-5 5 5-5 5"/><circle cy="25" r="2.4" fill="#fbf1eb"/><circle cx="23" cy="8" r="2.4" fill="#fbf1eb"/>
+    </g>
+  </g>
+
+  <!-- Visual context fans out at two different cadences. -->
+  <path class="wire" d="M125 484V373"/>
+  <path class="wire" d="M921 484V373"/>
+  <path class="branch" d="M520 484v-36"/>
+  <path class="wire" d="M520 448H282v-75"/>
+  <path class="wire" d="M520 448h244v-75"/>
+  <circle cx="520" cy="448" r="3.5" fill="#717d76"/>
+  <text x="400" y="436" text-anchor="middle" class="note">At plan refresh</text>
+  <text x="644" y="436" text-anchor="middle" class="note">Every action call</text>
+  <g>
+    <rect x="24" y="484" width="263" height="113" rx="9" class="neutral-card"/>
+    <text x="43" y="515" class="label">Language</text>
+    <text x="43" y="548" font-size="17">“Pick up the red block.”</text>
+    <text x="43" y="575" class="minor">Event caption</text>
+    <rect x="301" y="484" width="438" height="113" rx="9" class="context-card"/>
+    <text x="320" y="515" class="label context-ink">Visual context</text>
+    <text x="320" y="557" class="note">Current views + video history</text>
+    <g class="icon" stroke="#4d6857" transform="translate(596 534)">
+      <path d="M5 2v-3a3 3 0 0 1 3-3h31a3 3 0 0 1 3 3v22"/><rect y="3" width="37" height="27" rx="3"/><path d="m4 25 8-8 6 5 6-9 9 11"/><circle cx="8" cy="10" r="1.7"/>
+      <rect x="57" y="1" width="45" height="30" rx="3"/><path d="m74 9 10 6-10 6z" fill="#4d6857" stroke="none"/>
+    </g>
+    <rect x="753" y="484" width="263" height="113" rx="9" class="neutral-card"/>
+    <text x="772" y="515" class="label">Robot state</text>
+    <text x="772" y="551" class="note">Measured arm poses</text>
+    <text x="772" y="574" class="note">and gripper states</text>
+    <g class="icon" stroke="#69746c" transform="translate(959 544)">
+      <path d="M0 10h10l8-7h12m-20 7 8 7h12"/>
+      <circle cx="1" cy="10" r="2" fill="#f4f4f0"/>
+    </g>
+  </g>
+  </svg>
+</svg>

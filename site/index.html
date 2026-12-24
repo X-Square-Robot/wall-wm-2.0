@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WALL-WM 2.0 | Xsquare</title>
+<meta name="description" content="WALL-WM 2.0 learns to control robots by predicting actions and their visual consequences. Explore real-world demonstrations, model architectures, and evaluations.">
+<meta name="author" content="Xsquare Robot Team">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Xsquare">
+<meta property="og:title" content="WALL-WM 2.0: Learning to Act by Imagining What Comes Next">
+<meta property="og:description" content="WALL-WM 2.0 learns to control robots by predicting actions and their visual consequences. Explore real-world demonstrations, model architectures, and evaluations.">
+<meta property="og:url" content="https://x-square-robot.github.io/wall-wm-2.0/">
+<meta property="og:image" content="https://x-square-robot.github.io/wall-wm-2.0/assets/vela-star-sail-v1.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1942">
+<meta property="og:image:height" content="809">
+<meta property="og:image:alt" content="A translucent golden sail against a dark star field.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f9f9f6"><link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=20261224-figures">
+<link rel="stylesheet" href="assets/source-viewer.css?v=4">
+<link rel="stylesheet" href="spatial.css?v=20261223-preview">
+</head>
+<body>
+<div class="reading-progress" aria-hidden="true"></div>
+<header class="header">
+  <a class="brand" href="#top" aria-label="Xsquare home">Xsquare</a>
+  <nav aria-label="Main navigation">
+    <a href="#capabilities">Capabilities</a>
+    <a href="#approach">Approach</a>
+    <a href="#results">Evaluation</a>
+  </nav>
+</header>
+<main id="top">
+<section class="hero" aria-labelledby="hero-title">
+  <img class="hero-image" src="assets/star-sail-1942.webp"
+       srcset="assets/star-sail-1280.webp 1280w, assets/star-sail-1942.webp 1942w"
+       sizes="(max-width: 760px) 1009px, (max-width: 1296px) 1141px, (max-width: 1440px) 88vw, 1268px"
+       width="1942" height="809" alt="" fetchpriority="high" decoding="async">
+  <h1 id="hero-title" class="model-title">WALL-WM 2.0</h1>
+  <p class="hero-subtitle">Learning to act by imagining what comes next.</p>
+  <div class="hero-bottom">
+    <span>OBSERVE. IMAGINE. ACT.</span>
+    <nav class="hero-actions" aria-label="Release links">
+      <a href="#feature-film" id="watch-film" aria-controls="day-film"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.8v12.4L14 8Z" fill="currentColor"/></svg>Watch the film</a>
+      <a href="#tab-pick">Explore demos<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M4 13h9V4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
+      <a href="https://github.com/X-Square-Robot/wall-wm-2.0" target="_blank" rel="noopener noreferrer">GitHub<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
+    </nav>
+  </div>
+</section>
+<div class="article-meta"><span class="category">↗ Research</span><span>Xsquare Robot Team</span><time datetime="2026-12-24">December 24, 2026</time><span class="read-time">11 min read</span></div>
+<div class="article-grid"><article>
+<section id="introduction" class="article-section intro">
+<h2 class="section-index">0 / INTRODUCTION</h2>
+<p>Human intelligence is grounded in an intuitive understanding of the physical world. When we reach for a moving object, pour water into a glass, or fold a piece of cloth, we continuously anticipate how the world will respond to our actions. This ability to imagine what comes next is fundamental to how we act.</p>
+<p>We introduce WALL-WM 2.0, <strong>a world model that can itself serve as a policy</strong>. By jointly modeling actions and their visual consequences, WALL-WM 2.0 learns to act through prediction. Pretrained on diverse human videos and manipulation demonstrations, it develops physical intuition that supports zero-shot generalization, in-context learning, and efficient adaptation to new tasks.</p>
+<p>We envision a path toward general-purpose physical intelligence that brings together the physical intuition of System&nbsp;1 and the deliberate reasoning of System&nbsp;2. WALL-WM 2.0 takes a step toward this vision by providing a foundation for fast, intuitive perception and control, complemented by agents capable of reasoning, planning, and guiding complex behaviors.</p>
+</section>
+<section id="feature-film" class="feature-film" aria-labelledby="film-title">
+<div class="film-heading"><span>WALL-WM 2.0 / THE FILM</span><span>04:43</span></div>
+<h2 id="film-title" class="visually-hidden">A day with WALL-WM 2.0</h2>
+<figure>
+  <div class="film-player">
+    <video id="day-film" controls playsinline preload="none" width="1920" height="1080"
+           aria-labelledby="film-title" poster="assets/film-star-sail.5acf5cbdb0.webp"
+           src="assets/a-day-with-wall-wm-2.0-stream.e033307b88.mp4" data-high-src="assets/a-day-with-wall-wm-2.0.072cba94e8.mp4">
+      <a href="assets/a-day-with-wall-wm-2.0.072cba94e8.mp4">Watch A day with WALL-WM 2.0</a>
+    </video>
+    <button class="film-play" type="button" aria-controls="day-film" aria-label="Play film, A day with WALL-WM 2.0" hidden>
+      <span><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg>Play film</span>
+    </button>
+  </div>
+  <figcaption class="film-caption">
+    <span>A day with WALL-WM 2.0</span>
+    <span class="film-chapters" role="group" aria-label="Play from chapter">
+      <button type="button" data-time="0">Morning</button><i aria-hidden="true">/</i>
+      <button type="button" data-time="67.2">At work</button><i aria-hidden="true">/</i>
+      <button type="button" data-time="134.4">Learning</button><i aria-hidden="true">/</i>
+      <button type="button" data-time="194.4">Evening</button>
+    </span>
+  </figcaption>
+</figure>
+</section>
+<section id="capabilities" class="article-section capabilities-section" aria-labelledby="capabilities-title">
+<div class="section-index">1 / CAPABILITIES</div>
+<h2 id="capabilities-title">A World Model at Work</h2>
+<p class="chapter-summary">The pretrained WALL-WM 2.0 model supports both zero-shot generalization and efficient adaptation to new tasks. It demonstrates strong zero-shot capabilities across diverse dimensions of manipulation and supports in-context learning (ICL) from video demonstrations without parameter updates. We also evaluate how well it adapts to new tasks with limited demonstrations, transfers skills from simulation to real robots, and performs multi-stage tasks with dexterous hands.</p>
+<nav class="capabilities-nav" aria-label="Capabilities by theme">
+<ul class="capability-contents">
+<li>
+<a class="contents-group" href="#generalization-from-pretraining">Generalization from Pretraining</a>
+<ol>
+<li><a href="#zero-shot" data-toc="Zero-Shot"><span class="contents-number">1.1</span><span>Zero-Shot Manipulation</span></a></li>
+<li><a href="#in-context-learning" data-toc="In-Context Learning"><span class="contents-number">1.2</span><span>In-Context Learning</span></a></li>
+</ol>
+</li>
+<li>
+<a class="contents-group" href="#adaptation-for-deployment">Adaptation for Deployment</a>
+<ol>
+<li><a href="#demonstration-efficiency" data-toc="Adaptation"><span class="contents-number">1.3</span><span>Robust Adaptation with Limited Demonstrations</span></a></li>
+<li><a href="#sim-to-real" data-toc="Sim-to-Real"><span class="contents-number">1.4</span><span>Sim-to-Real Transfer</span></a></li>
+<li><a href="#dexterous-manipulation" data-toc="Dexterous Tasks"><span class="contents-number">1.5</span><span>Long-Horizon Dexterous Manipulation</span></a></li>
+</ol>
+</li>
+</ul>
+</nav>
+<section id="generalization-from-pretraining" class="capability-group" aria-labelledby="generalization-from-pretraining-title">
+<h3 id="generalization-from-pretraining-title">Generalization from Pretraining</h3>
+<section id="zero-shot" class="capability-block" aria-labelledby="zero-shot-title">
+<header class="capability-heading"><span>1.1</span><h4 id="zero-shot-title">Zero-Shot Manipulation</h4></header>
+<p>The pretrained WALL-WM 2.0 can follow diverse language instructions and perform a wide range of manipulation tasks in a zero-shot setting. The same towel can serve different purposes depending on the instruction. Without task-specific fine-tuning, WALL-WM 2.0 can fold the towel, wipe a bowl with it, or use it to sweep crumpled paper into a dustpan. These examples illustrate how the model generalizes across different object interactions, spatial constraints, and manipulation strategies.</p>
+<section class="demo-figure zero-shot-figure" aria-label="Real-robot demonstrations of zero-shot manipulation.">
+<div class="demo-tabs" role="tablist" aria-label="Zero-shot capability examples">
+<button role="tab" aria-selected="true" aria-controls="pick-demos pick-demos-more" id="tab-pick" title="Pick and Place"><span>Pick &amp; Place</span></button>
+<button role="tab" aria-selected="false" aria-controls="deformable-demo" id="tab-deformable" tabindex="-1" title="Deformable Object Manipulation"><span>Deformable Objects</span></button>
+<button role="tab" aria-selected="false" aria-controls="language-demos" id="tab-language" tabindex="-1" title="Instruction Understanding"><span>Instructions</span></button>
+<button role="tab" aria-selected="false" aria-controls="tool-demos tool-demos-more" id="tab-tools" tabindex="-1" title="Tool Use"><span>Tool Use</span></button>
+<button role="tab" aria-selected="false" aria-controls="precision-demos" id="tab-precision" tabindex="-1" title="Precision Manipulation"><span>Precision</span></button>
+<button role="tab" aria-selected="false" aria-controls="bimanual-demos" id="tab-bimanual" tabindex="-1" title="Bimanual Coordination"><span>Bimanual</span></button>
+</div>
+<div class="zero-shot-controls">
+  <div class="demo-origin"><span class="media-source source-robot">Real robot</span><span class="demo-summary" aria-live="polite" aria-atomic="true"></span></div>
+  <div class="robot-gallery-controls">
+    <span id="zero-shot-page" aria-live="polite">1 / 2</span>
+    <button type="button" id="zero-shot-prev" aria-label="Previous demo page" aria-controls="zero-shot-track" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+    <button type="button" id="zero-shot-next" aria-label="Next demo page" aria-controls="zero-shot-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+  </div>
+</div>
+<div class="zero-shot-track" id="zero-shot-track" role="region" aria-label="Swipe through the demo pages" tabindex="0">
+<div id="pick-demos" class="video-pair zero-shot-clips" role="tabpanel" aria-labelledby="tab-pick">
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-pick-pen.jpg" src="assets/zero-shot-pick-pen-2x.6a0c002272.mp4" aria-labelledby="pick-pen-caption">
+      <a href="assets/zero-shot-pick-pen-2x.6a0c002272.mp4">Watch the demo</a>
+    </video>
+    <figcaption id="pick-pen-caption"><span>Place a pen in the vase.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-pick-car.jpg" src="assets/zero-shot-pick-car-2x.762fa8af58.mp4" aria-labelledby="pick-car-caption">
+      <a href="assets/zero-shot-pick-car-2x.762fa8af58.mp4">Watch the demo</a>
+    </video>
+    <figcaption id="pick-car-caption"><span>Place the toy police car in the vase.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+</div>
+<div id="pick-demos-more" class="video-pair zero-shot-clips" role="tabpanel" aria-labelledby="tab-pick" inert>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-pick-duck-block.jpg" src="assets/zero-shot-pick-duck-block-2x.619e97c528.mp4" aria-labelledby="pick-duck-block-caption">
+      <a href="assets/zero-shot-pick-duck-block-2x.619e97c528.mp4">Watch the demo</a>
+    </video>
+    <figcaption id="pick-duck-block-caption"><span>Place the duck on top of the drawer and the building block on the towel.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-pick-gum-grapes.jpg" src="assets/zero-shot-pick-gum-grapes-2x.8d0e2098a2.mp4" aria-labelledby="pick-gum-grapes-caption">
+      <a href="assets/zero-shot-pick-gum-grapes-2x.8d0e2098a2.mp4">Watch the demo</a>
+    </video>
+    <figcaption id="pick-gum-grapes-caption"><span>Place the gum box on the round mat and put the grapes in the cup.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+</div>
+<div id="deformable-demo" class="video-pair zero-shot-clips" role="tabpanel" aria-labelledby="tab-deformable" inert>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-fold-towel.jpg" src="assets/zero-shot-fold-towel-2x.743ffb048d.mp4" aria-labelledby="fold-towel-caption">
+      <a href="assets/zero-shot-fold-towel-2x.743ffb048d.mp4">Watch the towel-folding demo</a>
+    </video>
+    <figcaption id="fold-towel-caption"><span>Fold the towel.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/zero-shot-wipe-bowl.jpg" src="assets/zero-shot-wipe-bowl-2x.d66fe03731.mp4" aria-labelledby="wipe-bowl-caption">
+      <a href="assets/zero-shot-wipe-bowl-2x.d66fe03731.mp4">Watch the bowl-wiping demo</a>
+    </video>
+    <figcaption id="wipe-bowl-caption"><span>Hold the bowl with one arm and wipe it with a towel using the other.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+</div>
+<div id="language-demos" class="video-pair zero-shot-clips" role="tabpanel" aria-labelledby="tab-language" inert>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-language-yellow.jpg" src="assets/zero-shot-language-yellow-2x.4afe28e953.mp4" aria-labelledby="language-yellow-caption">
+      <a href="assets/zero-shot-language-yellow-2x.4afe28e953.mp4">Watch the demo</a>
+    </video>
+    <figcaption id="language-yellow-caption"><span>Put the yellow fruit in the basket.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-language-strawberry.jpg" src="assets/zero-shot-language-strawberry-2x.aab5a321e7.mp4" aria-labelledby="language-strawberry-caption">
+      <a href="assets/zero-shot-language-strawberry-2x.aab5a321e7.mp4">Watch the demo</a>
+    </video>
+    <figcaption id="language-strawberry-caption"><span>Put the strawberry in the basket.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+</div>
+<div id="tool-demos" class="video-pair zero-shot-clips" role="tabpanel" aria-labelledby="tab-tools" inert>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/zero-shot-towel-sweep.jpg" src="assets/zero-shot-towel-sweep-2x.29a2e36a7a.mp4" aria-labelledby="tool-towel-caption">
+      <a href="assets/zero-shot-towel-sweep-2x.29a2e36a7a.mp4">Watch the towel-sweeping demo</a>
+    </video>
+    <figcaption id="tool-towel-caption"><span>Use the towel to sweep the crumpled paper into the dustpan.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/tool-use-tongs.jpg" src="assets/tool-use-tongs-2x.mp4" aria-labelledby="tool-tongs-caption">
+      <a href="assets/tool-use-tongs-2x.mp4">Watch the tongs demo</a>
+    </video>
+    <figcaption id="tool-tongs-caption"><span>Use the tongs to place the object in the container.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+</div>
+<div id="tool-demos-more" class="video-pair zero-shot-clips" role="tabpanel" aria-labelledby="tab-tools" inert>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-tool-sweep-balls.jpg" src="assets/zero-shot-tool-sweep-balls-2x.336a61ffc1.mp4" aria-labelledby="tool-sweep-balls-caption">
+      <a href="assets/zero-shot-tool-sweep-balls-2x.336a61ffc1.mp4">Watch the demo</a>
+    </video>
+    <figcaption id="tool-sweep-balls-caption"><span>Use the broom to sweep the balls into the dustpan.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-tool-pour-water.jpg" src="assets/zero-shot-tool-pour-water-2x.a2180ad4f2.mp4" aria-labelledby="tool-pour-water-caption">
+      <a href="assets/zero-shot-tool-pour-water-2x.a2180ad4f2.mp4">Watch the demo</a>
+    </video>
+    <figcaption id="tool-pour-water-caption"><span>Pour water from the bottle into the cup.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+</div>
+<div id="precision-demos" class="video-pair zero-shot-clips" role="tabpanel" aria-labelledby="tab-precision" inert>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/precision-flower-arranging.jpg" src="assets/precision-flower-arranging-1x.mp4?v=5c18fe81a6" aria-labelledby="precision-flowers-caption"></video>
+    <figcaption id="precision-flowers-caption"><span>Arrange the flowers in the vase.</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/precision-ring-stacking.jpg" src="assets/precision-ring-stacking-1x.mp4?v=053153037e" aria-labelledby="precision-rings-caption"></video>
+    <figcaption id="precision-rings-caption"><span>Stack the rings on the peg.</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+</div>
+<div id="bimanual-demos" class="video-pair zero-shot-clips" role="tabpanel" aria-labelledby="tab-bimanual" inert>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-bimanual-pen-cap.jpg" src="assets/zero-shot-bimanual-pen-cap-2x.8f859eea41.mp4" aria-labelledby="bimanual-pen-caption">
+      <a href="assets/zero-shot-bimanual-pen-cap-2x.8f859eea41.mp4">Watch the pen-uncapping demo</a>
+    </video>
+    <figcaption id="bimanual-pen-caption"><span>Hold the pen with one arm and remove the cap with the other.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="704" height="396" data-poster="assets/zero-shot-bimanual-bottle-cap.jpg" src="assets/zero-shot-bimanual-bottle-cap-2x.6544f861e9.mp4" aria-labelledby="bimanual-bottle-caption">
+      <a href="assets/zero-shot-bimanual-bottle-cap-2x.6544f861e9.mp4">Watch the bottle-opening demo</a>
+    </video>
+    <figcaption id="bimanual-bottle-caption"><span>Hold the bottle with one arm and unscrew the cap with the other.</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></figcaption>
+  </figure>
+</div>
+</div>
+</section>
+<figure id="zero-shot-profile" class="zero-profile" aria-labelledby="zero-profile-title">
+  <header class="zero-profile-heading">
+    <div>
+      <h5 id="zero-profile-title">Zero-Shot Manipulation</h5>
+      <span>83 tasks · 135 real-world trials</span>
+    </div>
+    <dl class="profile-summary" aria-label="WALL-WM 2.0 overall results">
+      <div><dt>WM mean score</dt><dd class="profile-wm">5.37 <small>/ 10</small></dd></div>
+      <div><dt>WM full success rate</dt><dd>45.98%</dd></div>
+    </dl>
+  </header>
+  <div class="profile-layout">
+    <div class="shot-demos" role="group" aria-label="Real-robot demonstrations">
+      <div class="shot-bar">
+        <span class="media-source source-robot">Real robot</span>
+        <span class="shot-count"></span>
+        <button type="button" class="shot-toggle" aria-label="Play previews" aria-controls="shot-reel">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <path class="play-icon" d="M4 1.5 14 8 4 14.5Z"/><path class="pause-icon" d="M3 2h3.6v12H3zM9.4 2H13v12H9.4z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="shot-wall">
+        <video id="shot-reel" muted loop playsinline preload="none" width="640" height="1080" aria-hidden="true"
+               data-poster="assets/zero-shot-overview.jpg?v=5f8f995c94" src="assets/zero-shot-overview.mp4?v=4b0c2f3c99"></video>
+        <div class="shot-grid">
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Pick &amp; Place</span>
+            <span hidden data-src="assets/zero-shot-pick-pen-2x.6a0c002272.mp4" data-start="4" data-speed="2×" data-poster="assets/zero-shot-pick-pen.jpg">Place a pen in the vase.</span>
+            <span hidden data-src="assets/zero-shot-pick-duck-block-2x.619e97c528.mp4" data-start="20" data-speed="2×" data-poster="assets/zero-shot-pick-duck-block.jpg">Place the duck on top of the drawer and the building block on the towel.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Pick &amp; Place</span>
+            <span hidden data-src="assets/zero-shot-pick-car-2x.762fa8af58.mp4" data-start="13" data-speed="2×" data-poster="assets/zero-shot-pick-car.jpg">Place the toy police car in the vase.</span>
+            <span hidden data-src="assets/zero-shot-pick-gum-grapes-2x.8d0e2098a2.mp4" data-start="20" data-speed="2×" data-poster="assets/zero-shot-pick-gum-grapes.jpg">Place the gum box on the round mat and put the grapes in the cup.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Deformable Objects</span>
+            <span hidden data-src="assets/zero-shot-fold-towel-2x.743ffb048d.mp4" data-start="2.8" data-speed="2×" data-poster="assets/zero-shot-fold-towel.jpg">Fold the towel.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Deformable Objects</span>
+            <span hidden data-src="assets/zero-shot-wipe-bowl-2x.d66fe03731.mp4" data-start="12" data-speed="2×" data-poster="assets/zero-shot-wipe-bowl.jpg">Hold the bowl with one arm and wipe it with a towel using the other.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Instructions</span>
+            <span hidden data-src="assets/zero-shot-language-yellow-2x.4afe28e953.mp4" data-start="1" data-speed="2×" data-poster="assets/zero-shot-language-yellow.jpg">Put the yellow fruit in the basket.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Instructions</span>
+            <span hidden data-src="assets/zero-shot-language-strawberry-2x.aab5a321e7.mp4" data-start="0.2" data-speed="2×" data-poster="assets/zero-shot-language-strawberry.jpg">Put the strawberry in the basket.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Tool Use</span>
+            <span hidden data-src="assets/zero-shot-towel-sweep-2x.29a2e36a7a.mp4" data-start="8.3" data-speed="2×" data-poster="assets/zero-shot-towel-sweep.jpg">Use the towel to sweep the crumpled paper into the dustpan.</span>
+            <span hidden data-src="assets/zero-shot-tool-sweep-balls-2x.336a61ffc1.mp4" data-start="3.9" data-speed="2×" data-poster="assets/zero-shot-tool-sweep-balls.jpg">Use the broom to sweep the balls into the dustpan.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Tool Use</span>
+            <span hidden data-src="assets/tool-use-tongs-2x.mp4" data-start="2.5" data-speed="2×" data-poster="assets/tool-use-tongs.jpg">Use the tongs to place the object in the container.</span>
+            <span hidden data-src="assets/zero-shot-tool-pour-water-2x.a2180ad4f2.mp4" data-start="6" data-speed="2×" data-poster="assets/zero-shot-tool-pour-water.jpg">Pour water from the bottle into the cup.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Precision</span>
+            <span hidden data-src="assets/precision-flower-arranging-1x.mp4?v=5c18fe81a6" data-start="6" data-speed="1×" data-poster="assets/precision-flower-arranging.jpg">Arrange the flowers in the vase.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Precision</span>
+            <span hidden data-src="assets/precision-ring-stacking-1x.mp4?v=053153037e" data-start="4" data-speed="1×" data-poster="assets/precision-ring-stacking.jpg">Stack the rings on the peg.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Bimanual</span>
+            <span hidden data-src="assets/zero-shot-bimanual-pen-cap-2x.8f859eea41.mp4" data-start="7.5" data-speed="2×" data-poster="assets/zero-shot-bimanual-pen-cap.jpg">Hold the pen with one arm and remove the cap with the other.</span>
+          </button>
+          <button type="button" class="shot-cell" aria-haspopup="dialog">
+            <span>Bimanual</span>
+            <span hidden data-src="assets/zero-shot-bimanual-bottle-cap-2x.6544f861e9.mp4" data-start="2.6" data-speed="2×" data-poster="assets/zero-shot-bimanual-bottle-cap.jpg">Hold the bottle with one arm and unscrew the cap with the other.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="profile-report">
+      <ul class="profile-legend" aria-label="Mean score by model">
+        <li class="profile-wm"><i aria-hidden="true"></i>WALL-WM 2.0</li>
+        <li class="profile-oss"><i aria-hidden="true"></i>WALL-OSS-1.0</li>
+      </ul>
+      <div class="zero-profile-field">
+        <svg class="zero-profile-plot" viewBox="-160 -160 320 320" aria-hidden="true"></svg>
+        <table class="zero-profile-dimensions" aria-label="Mean scores out of 10 and WALL-WM 2.0 full success rates by capability">
+          <thead class="visually-hidden">
+            <tr><th scope="col">Capability</th><th scope="col">WALL-WM 2.0 score</th><th scope="col">WALL-WM 2.0 full success rate</th><th scope="col">WALL-OSS-1.0 score</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><button type="button" aria-pressed="false">Pick &amp; Place</button></th><td class="profile-wm">8.79</td><td class="profile-rate">87.88%</td><td class="profile-oss visually-hidden">9.55</td></tr>
+            <tr><th scope="row"><button type="button" aria-pressed="false">Spatial Relations</button></th><td class="profile-wm">5.83</td><td class="profile-rate">58.33%</td><td class="profile-oss visually-hidden">5.00</td></tr>
+            <tr><th scope="row"><button type="button" aria-pressed="false">Precise Manipulation</button></th><td class="profile-wm">4.38</td><td class="profile-rate">43.75%</td><td class="profile-oss visually-hidden">7.19</td></tr>
+            <tr><th scope="row"><button type="button" aria-pressed="false">Tool Use &amp; Bimanual Coordination</button></th><td class="profile-wm">2.92</td><td class="profile-rate">22.22%</td><td class="profile-oss visually-hidden">4.72</td></tr>
+            <tr><th scope="row"><button type="button" aria-pressed="false">Multi-step &amp; Constraints</button></th><td class="profile-wm">4.94</td><td class="profile-rate">33.78%</td><td class="profile-oss visually-hidden">6.23</td></tr>
+            <tr><th scope="row"><button type="button" aria-pressed="false">Deformable &amp; Articulated</button></th><td class="profile-wm">4.03</td><td class="profile-rate">33.33%</td><td class="profile-oss visually-hidden">3.19</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="profile-readout" aria-live="polite" aria-atomic="true">
+        <span>WALL-WM 2.0 · <strong class="profile-wm">Score</strong> / Full success rate</span>
+        <span hidden>Mean score <strong class="profile-wm"></strong> <strong class="profile-oss"></strong></span>
+      </div>
+    </div>
+  </div>
+  <dialog id="shot-viewer" aria-labelledby="shot-category" aria-describedby="shot-instruction">
+    <div class="shot-bar">
+      <strong id="shot-category"></strong>
+      <button type="button" aria-label="Close video" autofocus>×</button>
+    </div>
+    <video muted playsinline controls loop preload="none" aria-labelledby="shot-instruction"></video>
+    <div class="shot-info" aria-live="polite"><span id="shot-instruction"></span><small class="playback-speed"></small></div>
+    <div class="shot-nav">
+      <button type="button" data-step="-1" aria-label="Previous video">←</button>
+      <span></span>
+      <button type="button" data-step="1" aria-label="Next video">→</button>
+    </div>
+  </dialog>
+</figure>
+<p class="zero-findings">We evaluate WALL-WM 2.0 in 135 real-world trials across 83 distinct tasks spanning six dimensions of manipulation. The model achieves a mean score of <strong>5.37/10 and a task-averaged full success rate of 45.98%</strong>. It performs best on Pick &amp; Place, scoring 8.79/10 with an 87.88% full success rate.</p>
+<p>A comparison across these six dimensions reveals the complementary strengths of the two models. WALL-WM 2.0 achieves higher success rates in Spatial Relations and Deformable &amp; Articulated Manipulation, while WALL-OSS-1.0 performs better in Pick &amp; Place, Precise Manipulation, Tool Use &amp; Bimanual Coordination, and Multi-step &amp; Constraints.</p>
+</section>
+<section id="in-context-learning" class="capability-block" aria-labelledby="icl-title">
+<header class="capability-heading"><span>1.2</span><h4 id="icl-title">In-Context Learning</h4></header>
+<p>WALL-WM 2.0 supports in-context learning from video demonstrations <strong>without any parameter updates</strong>. Given a language instruction and a multi-view demonstration, the model jointly predicts the next action sequence and its corresponding progress in the demonstration. As the robot executes each action sequence, it uses fresh observations and the predicted progress to determine what to do next and which part of the demonstration to reference.</p>
+<figure class="icl-figure" aria-labelledby="icl-title">
+<div class="media-line"><span class="media-source source-robot">Real robot</span></div>
+  <div class="icl-example" role="group" aria-labelledby="icl-fruit-title">
+    <div class="icl-heading">
+      <h5 id="icl-fruit-title"><span>1</span>Arranging fruit on plates</h5>
+      <button type="button" class="icl-replay" aria-label="Replay both videos for arranging fruit on plates" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.4 9.8A8 8 0 1 1 5.3 17"/></svg>
+        Replay both
+      </button>
+    </div>
+    <div class="icl-demo-pair">
+      <div>
+        <video class="robot-demo-video" muted playsinline controls preload="none" width="960" height="540"
+               aria-labelledby="icl-fruit-title icl-fruit-reference" data-poster="assets/icl-fruit-reference.5907731297.jpg" src="assets/icl-fruit-reference-stream.f74c852de7.mp4" data-high-src="assets/icl-fruit-reference.2ac0f61fa6.mp4">
+          <a href="assets/icl-fruit-reference.2ac0f61fa6.mp4">Reference video</a>
+        </video>
+        <div class="demo-label" id="icl-fruit-reference">Reference video<small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+      </div>
+      <div>
+        <video class="robot-demo-video" muted playsinline controls preload="none" width="960" height="540"
+               aria-labelledby="icl-fruit-title icl-fruit-execution" data-poster="assets/icl-fruit-execution.d132be714f.jpg" src="assets/icl-fruit-execution-stream.b7d7b2c88f.mp4" data-high-src="assets/icl-fruit-execution.792dcae382.mp4">
+          <a href="assets/icl-fruit-execution.792dcae382.mp4">Real-robot execution</a>
+        </video>
+        <div class="demo-label" id="icl-fruit-execution">Real-robot execution<small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+      </div>
+    </div>
+  </div>
+  <div class="icl-example" role="group" aria-labelledby="icl-sponges-title">
+    <div class="icl-heading">
+      <h5 id="icl-sponges-title"><span>2</span>Stacking sponges</h5>
+      <button type="button" class="icl-replay" aria-label="Replay both videos for stacking sponges" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.4 9.8A8 8 0 1 1 5.3 17"/></svg>
+        Replay both
+      </button>
+    </div>
+    <div class="icl-demo-pair">
+      <div>
+        <video class="robot-demo-video" muted playsinline controls preload="none" width="960" height="540"
+               aria-labelledby="icl-sponges-title icl-sponges-reference" data-poster="assets/icl-sponges-reference.b767c32243.jpg" src="assets/icl-sponges-reference-stream.2e1080072c.mp4" data-high-src="assets/icl-sponges-reference.9d5436d10a.mp4">
+          <a href="assets/icl-sponges-reference.9d5436d10a.mp4">Reference video</a>
+        </video>
+        <div class="demo-label" id="icl-sponges-reference">Reference video<small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+      </div>
+      <div>
+        <video class="robot-demo-video" muted playsinline controls preload="none" width="960" height="540"
+               aria-labelledby="icl-sponges-title icl-sponges-execution" data-poster="assets/icl-sponges-execution.cd5a6528b8.jpg" src="assets/icl-sponges-execution-stream.108fb0c2ce.mp4" data-high-src="assets/icl-sponges-execution.f347b086dd.mp4">
+          <a href="assets/icl-sponges-execution.f347b086dd.mp4">Real-robot execution</a>
+        </video>
+        <div class="demo-label" id="icl-sponges-execution">Real-robot execution<small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+      </div>
+    </div>
+  </div>
+</figure>
+</section>
+</section>
+<section id="adaptation-for-deployment" class="capability-group" aria-labelledby="adaptation-for-deployment-title">
+<h3 id="adaptation-for-deployment-title">Adaptation for Deployment</h3>
+<section id="demonstration-efficiency" class="capability-block" aria-labelledby="efficiency-title">
+<header class="capability-heading"><span>1.3</span><h4 id="efficiency-title">Robust Adaptation with Limited Demonstrations</h4></header>
+<p>We adapt pretrained WALL-WM 2.0 to a diverse set of manipulation tasks using Low-Rank Adaptation (LoRA) with only a small number of demonstrations per task. We find that this approach helps preserve the model’s ability to generalize to unseen instructions acquired during pretraining, while mitigating overfitting to the visual and behavioral patterns of the demonstrations.</p>
+<figure class="manipv2-figure" id="manipv2-comparison" aria-labelledby="manipv2-title">
+<header class="manipv2-heading">
+  <div>
+    <h5 id="manipv2-title">ManipV2 with Limited Demonstrations</h5>
+    <p>WALL-WM 2.0 scores higher on <strong data-wins>18 of 20 tasks</strong> under the same demonstration budget.</p>
+  </div>
+  <dl class="manipv2-means">
+    <div class="manipv2-wm"><dt>WALL-WM 2.0</dt><dd><strong data-mean-model>42.05</strong> mean</dd></div>
+    <div class="manipv2-pi"><dt>π0.5</dt><dd><strong data-mean-base>20.15</strong> mean</dd></div>
+  </dl>
+</header>
+<div class="manipv2-charts" aria-hidden="true"></div>
+<div class="manipv2-data">
+<table id="manipv2-scores">
+<caption class="visually-hidden">ManipV2 scores by task and method</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">π0.5</th><th scope="col">WALL-WM 2.0</th></tr></thead>
+<tbody>
+<tr data-task="apply_conditional_rule"><th scope="row">Apply conditional rule</th><td>8</td><td>71</td></tr>
+<tr data-task="satisfy_multiple_constraints" data-short="Multiple constraints"><th scope="row">Satisfy multiple constraints</th><td>12</td><td>54</td></tr>
+<tr data-task="whack_a_mole"><th scope="row">Whack a mole</th><td>42</td><td>83</td></tr>
+<tr data-task="sort_by_size"><th scope="row">Sort by size</th><td>10</td><td>51</td></tr>
+<tr data-task="assemble_tea_strainer_cup" data-short="Assemble tea strainer"><th scope="row">Assemble tea strainer cup</th><td>17</td><td>47</td></tr>
+<tr data-task="stamp_the_card"><th scope="row">Stamp the card</th><td>28</td><td>55</td></tr>
+<tr data-task="adjust_toaster_dial"><th scope="row">Adjust toaster dial</th><td>7</td><td>33</td></tr>
+<tr data-task="wipe_with_sponge"><th scope="row">Wipe with sponge</th><td>38</td><td>63</td></tr>
+<tr data-task="draw_liquid_with_syringe" data-short="Draw with syringe"><th scope="row">Draw liquid with syringe</th><td>17</td><td>42</td></tr>
+<tr data-task="hold_bowl_and_stir"><th scope="row">Hold bowl and stir</th><td>21</td><td>45</td></tr>
+<tr data-task="thread_the_needle"><th scope="row">Thread the needle</th><td>32</td><td>50</td></tr>
+<tr data-task="perceive_size"><th scope="row">Perceive size</th><td>20</td><td>37</td></tr>
+<tr data-task="store_and_retrieve_in_drawer_0922" data-short="Drawer retrieval"><th scope="row">Store and retrieve in drawer</th><td>4</td><td>21</td></tr>
+<tr data-task="fasten_folder_buckle"><th scope="row">Fasten folder buckle</th><td>16</td><td>29</td></tr>
+<tr data-task="ring_toss_on_turntable_0922" data-short="Ring toss"><th scope="row">Ring toss on turntable</th><td>29</td><td>39</td></tr>
+<tr data-task="clean_up_after_meal"><th scope="row">Clean up after meal</th><td>13</td><td>23</td></tr>
+<tr data-task="prepare_breakfast_tray"><th scope="row">Prepare breakfast tray</th><td>8</td><td>17</td></tr>
+<tr data-task="wrap_object_with_cloth" data-short="Wrap with cloth"><th scope="row">Wrap object with cloth</th><td>25</td><td>31</td></tr>
+<tr data-task="match_shape_to_slot_0922"><th scope="row">Match shape to slot</th><td>15</td><td>13</td></tr>
+<tr data-task="resolve_reference"><th scope="row">Resolve reference</th><td>41</td><td>37</td></tr>
+</tbody></table>
+</div>
+<figcaption id="manipv2-note"><span>Figure 1.</span> Tasks are ordered by score difference (WALL-WM 2.0 − π0.5), from largest to smallest.</figcaption>
+</figure>
+</section>
+<section id="sim-to-real" class="capability-block" aria-labelledby="sim-to-real-title">
+<header class="capability-heading"><span>1.4</span><h4 id="sim-to-real-title">Sim-to-Real Transfer</h4></header>
+<p>We adapted our pretrained WALL-WM 2.0 model to a new turntable pick-and-place task using only simulated data. In the trial shown here, the real robot completed the task without further training.</p>
+<figure class="transfer-figure" aria-labelledby="sim-to-real-title">
+  <div class="transfer-pair">
+    <div class="transfer-sim">
+      <video id="transfer-sim" class="robot-demo-video" controls muted playsinline preload="none"
+             width="1280" height="720" aria-labelledby="transfer-sim-label"
+             data-poster="assets/transfer-turntable-sim.jpg" src="assets/transfer-turntable-sim.c7c643a55d.mp4">
+        <a href="assets/transfer-turntable-sim.c7c643a55d.mp4">Watch the simulation</a>
+      </video>
+      <div class="demo-label" id="transfer-sim-label"><span class="media-source source-sim">Simulation</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+    </div>
+    <div class="transfer-real">
+      <video id="transfer-real" class="robot-demo-video" controls muted playsinline preload="none"
+             width="1280" height="720" aria-labelledby="transfer-real-label"
+             data-poster="assets/transfer-turntable-real.jpg" src="assets/transfer-turntable-real-2x.b97d8de184.mp4">
+        <a href="assets/transfer-turntable-real-2x.b97d8de184.mp4">Watch the real robot</a>
+      </video>
+      <div class="demo-label" id="transfer-real-label"><span class="media-source source-robot">Real robot</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+    </div>
+  </div>
+  <div class="transfer-stages" role="group" aria-label="Jump to a stage in both videos" hidden>
+    <span>Compare stages</span>
+    <button type="button" data-sim="1.8" data-real="4.7">Approach</button>
+    <button type="button" data-sim="4.6" data-real="8.65">Grasp</button>
+    <button type="button" data-sim="8.3" data-real="11.725">Place</button>
+    <button type="button" data-sim="0" data-real="0" class="transfer-replay" aria-label="Replay both videos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4.4 9.8A8 8 0 1 1 5.3 17"/></svg>
+      Replay<span> both</span>
+    </button>
+  </div>
+</figure>
+</section>
+<section id="dexterous-manipulation" class="capability-block" aria-labelledby="dexterity-title">
+<header class="capability-heading"><span>1.5</span><h4 id="dexterity-title">Long-Horizon Dexterous Manipulation</h4></header>
+<p>After task-specific fine-tuning on teleoperated demonstrations, WALL-WM 2.0 controls robots equipped with Wuji and Sharpa dexterous hands to perform long-horizon, multi-stage manipulation in household activities and factory assembly.</p>
+<figure class="dexterity-figure" aria-label="Dexterous manipulation demos">
+<div class="media-line"><span class="media-source source-robot">Real robot</span></div>
+<div class="demo-tabs dexterity-tabs" role="tablist" aria-label="Demo setting">
+<button type="button" id="dexterity-household" role="tab" aria-controls="household-demo" aria-selected="false" tabindex="-1"><span>Household Activities</span></button>
+<button type="button" id="dexterity-factory" role="tab" aria-controls="factory-demo" aria-selected="true"><span>Factory Assembly</span></button>
+</div>
+<div id="household-demo" class="dexterity-pair" role="tabpanel" aria-labelledby="dexterity-household" tabindex="0" hidden>
+  <div>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/paper-cutting-2x.914dd1e17b.jpg" src="assets/paper-cutting-2x.94e6a7d727.mp4" aria-labelledby="household-paper-title">
+      <a href="assets/paper-cutting-2x.94e6a7d727.mp4">Watch the paper cutting demo</a>
+    </video>
+    <div class="demo-caption"><h5 id="household-paper-title">Cutting paper</h5><span>Bimanual tool use</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+  </div>
+  <div>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/tape-measure-2x.742912a7c5.jpg" src="assets/tape-measure-2x.e3a7b0ea0b.mp4" aria-labelledby="household-tape-title">
+      <a href="assets/tape-measure-2x.e3a7b0ea0b.mp4">Watch the tape measure demo</a>
+    </video>
+    <div class="demo-caption"><h5 id="household-tape-title">Using a tape measure</h5><span>Bimanual tool use</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+  </div>
+</div>
+<div id="factory-demo" class="dexterity-pair" role="tabpanel" aria-labelledby="dexterity-factory" tabindex="0">
+  <div>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/desk-fan-unboxing-2x.jpg?v=c6a7505441" src="assets/desk-fan-unboxing-2x.mp4?v=7e8863856b" aria-labelledby="factory-fan-title">
+      <a href="assets/desk-fan-unboxing-2x.mp4?v=7e8863856b">Watch the desk fan demo</a>
+    </video>
+    <div class="demo-caption"><h5 id="factory-fan-title">Unboxing a desk fan</h5><span>Bimanual manipulation</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+  </div>
+  <div>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/robot-vacuum-assembly-2x.jpg" src="assets/robot-vacuum-assembly-2x.11ef29bab7.mp4" aria-labelledby="factory-vacuum-title">
+      <a href="assets/robot-vacuum-assembly-2x.11ef29bab7.mp4">Watch the robot vacuum demo</a>
+    </video>
+    <div class="demo-caption"><h5 id="factory-vacuum-title">Assembling a robot vacuum</h5><span>Multi-stage assembly</span><small class="playback-speed">2×<span class="visually-hidden"> playback</span></small></div>
+  </div>
+</div>
+</figure>
+</section>
+</section>
+</section>
+<section id="approach" class="article-section" aria-labelledby="approach-title">
+<div class="section-index">2 / APPROACH</div>
+<h2 id="approach-title">How WALL-WM 2.0 Works</h2>
+<p class="chapter-summary">System&nbsp;1 learns to predict actions and their visual consequences from human videos, handheld demonstrations, and robot trajectories. System&nbsp;2 plans the subgoals that guide execution. We also explore how spatial prompts could guide individual movements and how digital twins could help test a policy under new conditions.</p>
+<nav class="approach-nav" aria-label="Approach by system"><ul class="capability-contents">
+<li><a class="contents-group" href="#system-1"><span class="system-number">System 1</span> Native Video-Action Pretraining</a>
+<ol>
+<li><a href="#video-action-architectures" data-toc="Architecture"><span class="contents-number">2.1</span><span>Modeling Video and Action Together</span></a></li>
+<li><a href="#multi-source-data" data-toc="Pretraining"><span class="contents-number">2.2</span><span>Pretraining from Multiple Sources</span></a></li>
+</ol></li>
+<li><a class="contents-group" href="#system-2"><span class="system-number">System 2</span> From Planning to Policy Improvement</a>
+<ol>
+<li><a href="#agent-generalization" data-toc="Agent Planning"><span class="contents-number">2.3</span><span>Agent Planning for Robotic Manipulation</span></a></li>
+<li><a href="#digital-twins" data-toc="Digital Twins"><span class="contents-number">2.4</span><span>Building Digital Twins from Real Scenes</span></a></li>
+</ol></li>
+</ul></nav>
+<section id="system-1" class="capability-group" aria-labelledby="system-1-title">
+<h3 id="system-1-title"><span class="system-id">System 1</span> Native <span class="system-topic">Video-Action</span> Pretraining</h3>
+<section id="video-action-architectures" class="capability-block" aria-labelledby="architectures-title">
+<header class="capability-heading"><span>2.1</span><h4 id="architectures-title">Modeling Video and Action Together</h4></header>
+<p>In developing WALL-WM 2.0, we explored three architectures for jointly modeling video and action, each offering a distinct way to couple visual prediction with action generation. VAP interleaves actions and visual observations in a unified causal sequence. VGA generates a visual plan that guides the action expert as new observations arrive. UNI jointly denoises future video and actions over a shared temporal horizon, allowing both predictions to inform each other. We adopt <strong>VAP</strong> as the primary architecture for WALL-WM 2.0.</p>
+<section class="prediction-topic architecture-design" aria-labelledby="architecture-design-title">
+<h5 id="architecture-design-title" class="visually-hidden">Architecture Design</h5>
+<div id="method-diagrams">
+<div class="media-line"><span class="media-source source-diagram">Illustration</span></div>
+<dialog id="method-viewer" aria-labelledby="method-viewer-title">
+  <header>
+    <strong id="method-viewer-title"></strong>
+    <button type="button" class="method-play" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <path class="play-icon" d="M4 2v14L16 9Z"/><path class="pause-icon" d="M3 2h4v14H3zm8 0h4v14h-4z"/>
+      </svg>
+    </button>
+    <button type="button" class="method-out" aria-label="Zoom out">−</button>
+    <button type="button" class="method-zoom" aria-label="Fit to screen">Fit</button>
+    <button type="button" class="method-in" aria-label="Zoom in">+</button>
+    <button type="button" class="method-close" aria-label="Close viewer" autofocus>×</button>
+  </header>
+  <div class="method-viewport" tabindex="0" role="region" aria-label="Enlarged figure, scroll to explore"></div>
+  <div class="method-position" aria-hidden="true"></div>
+</dialog>
+<div class="demo-tabs method-tabs" role="tablist" aria-label="Pretraining method">
+<button type="button" id="method-vap-tab" role="tab" aria-controls="method-vap" aria-selected="true"><b>VAP</b><small>Causal interleaving</small></button>
+<button type="button" id="method-2-tab" role="tab" aria-controls="method-2" aria-selected="false" tabindex="-1"><b>VGA</b><small>Video-guided actions</small></button>
+<button type="button" id="method-3-tab" role="tab" aria-controls="method-3" aria-selected="false" tabindex="-1"><b>UNI</b><small>Joint prediction</small></button>
+</div>
+<div id="method-vap" role="tabpanel" aria-labelledby="method-vap-tab" tabindex="0">
+<figure class="method-figure">
+<div class="method-figure-scroll">
+<a href="assets/wall-wm-2.0-method-v11.svg?v=20261221-vap-static-inputs" target="_blank" rel="noopener" aria-label="Open the animated WALL-WM-2.0-VAP architecture diagram at full size">
+<img src="assets/wall-wm-2.0-method-v11.svg?v=20261221-vap-static-inputs" width="1152" height="724" alt="The action and video experts share joint self-attention. The first image conditions an action prediction. Each executed action and its observed video then enter the local window for the next action prediction." decoding="async">
+<span class="method-mobile-hint"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>Enlarge diagram</span>
+</a>
+</div>
+<figcaption><span>Figure 2a.</span> WALL-WM-2.0-VAP predicts the first action chunk from the initial observation and task context. After each execution, the model adds the executed actions and fresh observations to a sliding context window to predict the next action chunk.</figcaption>
+</figure>
+</div>
+<div id="method-2" role="tabpanel" aria-labelledby="method-2-tab" tabindex="0" hidden>
+<figure class="method-figure">
+<div class="method-figure-scroll">
+<a href="assets/vga-architecture.svg?v=20261221-palette" target="_blank" rel="noopener" aria-label="Open the WALL-WM-2.0-VGA architecture diagram at full size">
+<img src="assets/vga-architecture.svg?v=20261221-palette" width="1152" height="687" alt="The video expert turns an event caption and visual context into a cached plan. The action expert reads that plan with fresh camera views and robot state to predict each action chunk." decoding="async">
+<span class="method-mobile-hint"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>Enlarge diagram</span>
+</a>
+</div>
+<figcaption><span>Figure 2b.</span> WALL-WM-2.0-VGA learns a visual prior from variable-duration events and uses it to guide chunk-autoregressive control. At inference, the model jointly denoises a video plan and the first action chunk, conditioned on planner-generated event descriptions and multi-view observations. After each executed prefix, the action expert reuses the plan and predicts the next chunk from fresh images and robot state.</figcaption>
+</figure>
+</div>
+<div id="method-3" role="tabpanel" aria-labelledby="method-3-tab" tabindex="0" hidden>
+<figure class="method-figure">
+<div class="method-figure-scroll">
+<a href="assets/uni-architecture.svg?v=20261221-palette" target="_blank" rel="noopener" aria-label="Open the animated WALL-WM-2.0-UNI architecture diagram at full size">
+<img src="assets/uni-architecture.svg?v=20261221-palette" width="1152" height="689" alt="The video and action experts denoise a shared prediction window. Five tasks use the same experts: predict video and actions together, predict either alone, predict video given actions, or infer actions given future video." decoding="async">
+<span class="method-mobile-hint"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>Enlarge diagram</span>
+</a>
+</div>
+<figcaption><span>Figure 2c.</span> WALL-WM-2.0-UNI enables multi-task learning in a unified architecture. During inference, it jointly denoises future video and an action chunk. The controller executes the action prefix, and fresh camera observations condition the next prediction. Task-specific attention masks determine what each expert can see. The same two experts support joint prediction, video-only and action-only prediction, forward dynamics, and inverse dynamics.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+<section id="from-prediction-to-control" class="prediction-topic" aria-labelledby="prediction-control-title">
+<figure id="robodojo-variants" class="variant-comparison">
+  <table class="evaluation-table variant-table">
+  <caption>
+    <span class="evaluation-caption"><strong id="prediction-control-title">Comparing Video-Action Architectures on RoboDojo</strong><span>TABLE 1</span></span>
+    <span class="benchmark-scope">5 categories · Open included</span>
+  </caption>
+  <colgroup><col><col><col><col></colgroup>
+  <thead>
+    <tr>
+      <th scope="col">Category</th>
+      <th scope="col">VAP<span class="evaluation-unit">Score / <span>Success rate</span><abbr title="Success rate">SR</abbr></span></th>
+      <th scope="col">VGA<span class="evaluation-unit">Score / <span>Success rate</span><abbr title="Success rate">SR</abbr></span></th>
+      <th scope="col">UNI<span class="evaluation-unit">Score / <span>Success rate</span><abbr title="Success rate">SR</abbr></span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Generalization</th>
+      <td title="Score 46.01 / Success rate 38.06%"><span class="metric-score">46.0</span> <span class="metric-success">38.1%</span></td>
+      <td><span class="metric-score">29.2</span> <span class="metric-success">23.2%</span></td>
+      <td title="Score 36.84 / Success rate 28.33%"><span class="metric-score">36.8</span> <span class="metric-success">28.3%</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Long-horizon</th>
+      <td title="Score 57.58 / Success rate 42.25%"><span class="metric-score">57.6</span> <span class="metric-success">42.3%</span></td>
+      <td><span class="metric-score">56.7</span> <span class="metric-success">43.8%</span></td>
+      <td title="Score 53.49 / Success rate 40.00%"><span class="metric-score">53.5</span> <span class="metric-success">40.0%</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Precision</th>
+      <td title="Score 44.70 / Success rate 38.17%"><span class="metric-score">44.7</span> <span class="metric-success">38.2%</span></td>
+      <td><span class="metric-score">39.6</span> <span class="metric-success">33.5%</span></td>
+      <td title="Score 45.85 / Success rate 39.00%"><span class="metric-score">45.9</span> <span class="metric-success">39.0%</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Memory</th>
+      <td title="Score 69.68 / Success rate 69.33%"><span class="metric-score">69.7</span> <span class="metric-success">69.3%</span></td>
+      <td><span class="metric-score">55.0</span> <span class="metric-success">54.7%</span></td>
+      <td title="Score 45.87 / Success rate 44.67%"><span class="metric-score">45.9</span> <span class="metric-success">44.7%</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Open</th>
+      <td title="Score 6.02 / Success rate 4.75%"><span class="metric-score">6.0</span> <span class="metric-success">4.8%</span></td>
+      <td><span class="metric-score">5.9</span> <span class="metric-success">5.3%</span></td>
+      <td title="Score 4.08 / Success rate 2.75%"><span class="metric-score">4.1</span> <span class="metric-success">2.8%</span></td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr>
+      <th scope="row">Five-category mean</th>
+      <td title="Mean of reported categories — score 44.798 / success rate 38.512%"><span class="metric-score">44.8</span> <span class="metric-success">38.5%</span></td>
+      <td title="Mean of reported categories — score 37.28 / success rate 32.1%"><span class="metric-score">37.3</span> <span class="metric-success">32.1%</span></td>
+      <td title="Mean of reported categories — score 37.226 / success rate 30.95%"><span class="metric-score">37.2</span> <span class="metric-success">31.0%</span></td>
+    </tr>
+  </tfoot>
+</table>
+</figure>
+</section>
+</section>
+<section id="multi-source-data" class="capability-block" aria-labelledby="multi-source-title">
+<header class="capability-heading"><span>2.2</span><h4 id="multi-source-title">Pretraining from Multiple Sources</h4></header>
+<p>We pretrain WALL-WM 2.0 in two stages using three complementary data sources. The model first learns how physical interactions unfold through event-based video prediction. We then use VAP to link actions to their visual consequences by interleaving action and video prediction.</p>
+<section class="prediction-topic" aria-labelledby="training-sources-title">
+<h5 id="training-sources-title" class="visually-hidden">Three Complementary Data Sources</h5>
+<p><strong>Egocentric human video (EGO)</strong> shows how people handle objects and use tools. When a person lifts a towel by one corner, for example, predicting the next frames requires anticipating how the fabric will drape and fold.</p>
+<p>The handheld <strong>Universal Manipulation Interface (UMI)</strong> records first-person video and gripper trajectories in everyday settings without requiring a robot.</p>
+<p>Teleoperated demonstrations on <strong>X2 robots</strong> pair synchronized video from multiple cameras with the robot’s own actions, providing direct supervision for control.</p>
+<figure class="data-source-figure">
+<div class="data-source-scroll">
+<iframe class="data-source-diagram" src="assets/multi-source-learning.html?v=6" title="Egocentric video, UMI demonstrations, and X2 robot data for shared video-action learning" width="1152" height="644" loading="lazy" allow="autoplay"></iframe>
+</div>
+<figcaption><span>Figure 3.</span> All three sources provide video supervision. UMI and X2 demonstrations also provide action trajectories.</figcaption>
+</figure>
+</section>
+<section id="event-based-video-prediction" class="prediction-topic" aria-labelledby="event-prediction-title">
+<h5 id="event-prediction-title"><span class="stage-label">Stage 1</span> Learning Visual Priors from Events</h5>
+<p>We train the video expert on events of varying duration. Given an event description and the initial camera views, it predicts the subsequent frames from each viewpoint. In this way, the model learns a visual prior for how objects move and deform, even when robot action labels are unavailable.</p>
+<div class="media-line"><span class="media-source source-generated">Generated video</span></div>
+<div class="event-predictions">
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="512" height="576"
+           data-poster="assets/event-plate.055cd3f7e9.jpg" src="assets/event-plate.012e8345da.mp4" aria-labelledby="event-plate-caption">
+      <a href="assets/event-plate.012e8345da.mp4">Watch the predicted video</a>
+    </video>
+    <figcaption id="event-plate-caption"><span>Abnormal Object Motion</span><q>The right arm picks up the pink plate and flings it across the table like a frisbee.</q></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="512" height="576"
+           data-poster="assets/event-glass.efd8656378.jpg" src="assets/event-glass.8c00cca3d2.mp4" aria-labelledby="event-glass-caption">
+      <a href="assets/event-glass.8c00cca3d2.mp4">Watch the predicted video</a>
+    </video>
+    <figcaption id="event-glass-caption"><span>Unusual Object Placement</span><q>The right arm picks up the red glass and balances it on top of the kettle lid.</q></figcaption>
+  </figure>
+  <figure>
+    <video class="robot-demo-video" controls muted playsinline loop preload="none" width="512" height="576"
+           data-poster="assets/event-towel.2f4cdaba59.jpg" src="assets/event-towel.ea4573c2dd.mp4" aria-labelledby="event-towel-caption">
+      <a href="assets/event-towel.ea4573c2dd.mp4">Watch the predicted video</a>
+    </video>
+    <figcaption id="event-towel-caption"><span>Fabric Tearing Under Tension</span><q>Both arms grab the red towel and rip it into two pieces.</q></figcaption>
+  </figure>
+</div>
+</section>
+<section id="why-prediction-helps-action" class="prediction-topic" aria-labelledby="causal-title">
+<h5 id="causal-title"><span class="stage-label">Stage 2</span> <span id="prediction-action-title">Learning to Act through Video Prediction</span></h5>
+<p>Building on the visual priors acquired in Stage 1, we train VAP on UMI and X2 demonstrations by interleaving actions and video observations in a unified causal sequence. At each step, the model predicts the next action chunk and its visual consequences.</p>
+<p><strong>Video prediction provides an additional source of supervision for action learning.</strong> Through joint self-attention, gradients from the video prediction loss propagate to the action expert, enabling it to learn from both demonstrated actions and their physical consequences.</p>
+<figure id="causal-learning" class="causal-learning" aria-labelledby="causal-title">
+<div class="media-line"><span class="media-source source-robot">Real robot</span></div>
+  <div class="causal-sheet">
+    <div class="wm-heading">
+      <span class="wm-observation">Observed</span>
+      <span class="wm-prediction">Video prediction targets</span>
+      <button class="wm-toggle" type="button" hidden aria-label="Play training animation">
+        <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+          <circle cx="16" cy="16" r="14" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+          <circle class="wm-elapsed" cx="16" cy="16" r="14" fill="none" stroke="var(--accent)" stroke-width="1.5" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 16 16)"/>
+          <path class="wm-play" fill="currentColor" d="M13 10.5 22 16 13 21.5Z"/>
+          <path class="wm-pause" fill="currentColor" d="M11.5 11h3v10h-3zM17.5 11h3v10h-3z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="wm-strip" role="img" aria-label="Starting from image I, the gripper grasps the yellow block at step t, aligns it above the blue block at t+1, and places it on the stack at t+2. Each action is followed by its video prediction target with the same time index.">
+      <div class="wm-shot">
+        <div class="wm-caption"><span class="wm-initial">Observed</span><var>I</var></div>
+      </div>
+      <div class="wm-shot">
+        <div class="wm-caption"><span class="wm-step"><var>A<sub>t</sub></var>Grasp</span><var>V<sub>t</sub></var></div>
+      </div>
+      <div class="wm-shot">
+        <div class="wm-caption"><span class="wm-step"><var>A<sub>t+1</sub></var>Align</span><var>V<sub>t+1</sub></var></div>
+      </div>
+      <div class="wm-shot">
+        <div class="wm-caption"><span class="wm-step"><var>A<sub>t+2</sub></var>Place</span><var>V<sub>t+2</sub></var></div>
+      </div>
+      <video class="wm-motion" src="assets/vap-stack.681f292e8b.mp4" width="512" height="384" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
+    </div>
+    <div class="wm-rule">Gradient flow</div>
+    <div class="wm-network" role="img" aria-label="Action loss directly updates the action expert. Video loss updates the video expert and also reaches the action expert through joint self-attention.">
+      <div class="wm-branch wm-action">
+        <span>Action loss</span>
+        <i class="wm-down"></i>
+        <div class="wm-expert">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 10 7l5 6 6-8"/><circle cx="3" cy="17" r="2"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="13" r="2"/><circle cx="21" cy="5" r="2"/></svg>
+          Action expert
+        </div>
+      </div>
+      <div class="wm-bridge"><span>Joint self&#8209;attention</span><i></i></div>
+      <div class="wm-branch wm-video">
+        <span>Video loss</span>
+        <i class="wm-down"></i>
+        <div class="wm-expert">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="15" height="12" rx="2"/><path d="M4 7v9q0 2 2 2h12M1 10v9q0 2 2 2h11"/></svg>
+          Video expert
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption><span>Figure 4.</span> During pretraining, WALL-WM-2.0-VAP interleaves video observations and actions in <strong>causal order</strong>. It predicts each action chunk from prior observations and actions, then predicts the resulting video frames. Both losses update the action expert, with the video loss contributing through joint self-attention.</figcaption>
+</figure>
+</section>
+</section>
+</section>
+<section id="system-2" class="capability-group" aria-labelledby="system-2-title">
+<h3 id="system-2-title"><span class="system-id">System 2</span> From Planning to Policy Improvement</h3>
+<p class="group-intro">System&nbsp;1 learns to generate actions and anticipate their physical consequences. Building on this foundation, System&nbsp;2 brings higher-level reasoning and planning to robotic manipulation. We explore how an agent can compose learned skills to accomplish complex tasks and further improve the underlying policy through simulated experience in digital twins.</p>
+<section id="agent-generalization" class="capability-block" aria-labelledby="agent-title">
+<header class="capability-heading"><span>2.3</span><h4 id="agent-title">Agent Planning for Robotic Manipulation</h4></header>
+<p>Given a high-level instruction, the agent determines what to do next by decomposing the task into a sequence of subgoals, which WALL-WM 2.0 translates into robot actions. Beyond language-based planning, we also explore how <strong>spatial prompts</strong> can provide finer-grained guidance on where and how to move.</p>
+<section class="agent-example" aria-labelledby="subgoal-title">
+<h5 id="subgoal-title">Executing Subgoals on a Real Robot</h5>
+<p>In the following demonstration, the robot is instructed to place two pieces of fruit in a yellow basket. Following the agent’s plan, it first places the apple in the basket and then adds the yellow-green fruit.</p>
+<figure class="horizon-figure" aria-labelledby="composition-goal">
+<div class="media-line"><span class="media-source source-robot">Real robot</span></div>
+<div class="figure-heading"><span class="media-badge">TASK GOAL</span><strong id="composition-goal">Place both fruits in the yellow basket.</strong></div>
+<div class="agent-flow" aria-label="The agent selects a subgoal, WALL-WM 2.0 acts, and new observations inform the next subgoal.">
+<div><span>AGENT</span><strong>Select a subgoal</strong></div><span class="agent-flow-arrow" aria-hidden="true">→</span>
+<div><span>WALL-WM 2.0</span><strong>Generate actions</strong></div><span class="agent-flow-arrow" aria-hidden="true">→</span>
+<div><span>FEEDBACK</span><strong>Check progress</strong></div>
+</div>
+<video id="horizon-video" class="robot-demo-video" controls muted playsinline loop preload="none"
+       width="1632" height="820" data-poster="assets/agent-fruit-basket.9e256491bb.jpg" src="assets/agent-fruit-basket.994b1e3459.mp4"
+       aria-label="Three camera views and a timeline show the robot placing an apple and then a yellow-green fruit in the yellow basket.">
+  <a href="assets/agent-fruit-basket.994b1e3459.mp4">Watch the fruit basket demonstration</a>
+</video>
+</figure>
+</section>
+<section id="spatial-prompting" class="agent-example" aria-labelledby="spatial-title">
+<h5 id="spatial-title"><span id="value-guided-planning">Spatially Grounded Prompting in Simulation</span></h5>
+<p>Language-based subgoals specify <strong>what to achieve</strong>, but often leave <strong>how to move</strong> underspecified. For example, “place the green block on the red block” defines the desired spatial arrangement without specifying the gripper’s trajectory. To provide finer-grained spatial guidance, we explore how an agent can complement language with visual prompts. In the RoboDojo replays below, <strong>3D bounding boxes</strong> indicate object locations, while <strong>gripper waypoints</strong> outline the intended motion.</p>
+<figure id="spatial-demo" aria-label="Interactive spatial prompts from four recorded simulations">
+<div class="media-line"><span class="media-source source-sim">Simulation</span></div>
+  <div class="sp-cases" role="group" aria-label="Choose a task">
+    <button type="button" data-case="07-stack" data-preview="assets/spatial/07-stack.start.webp" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8v6H8z M8 9h8v6H8z M8 16h8v6H8z M4 22h16"/></svg>Stack blocks</button>
+    <button type="button" data-case="05-tower" data-preview="assets/spatial/05-tower.start.webp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v4H2z M5 8h4v13H5z M15 8h4v13h-4z M2 21h20"/></svg>Lift a board</button>
+    <button type="button" data-case="06-handoff" data-preview="assets/spatial/06-handoff.start.webp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h18l-4-4 M22 17H4l4 4 M20 7l-4 4 M4 17l4-4"/></svg>Pass a tile</button>
+    <button type="button" data-case="08-clutter" data-preview="assets/spatial/08-clutter.start.webp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12 M3 11h9 M3 17h5 M18 10v11m-4-4 4 4 4-4"/></svg>Sort digits</button>
+  </div>
+  <div class="sp-goal"><span class="sp-kicker">Task</span><span id="sp-goal">Stack red, green and orange from bottom to top. Then reset.</span></div>
+  <div class="sp-scene">
+    <div class="sp-photo sp-head"><canvas width="1280" height="960" aria-label="Head view with 3D boxes and projected end-effector paths"></canvas><span>A &nbsp; Head</span><b>RoboDojo</b></div>
+    <div class="sp-photo"><canvas width="640" height="480" aria-label="Synchronized left wrist view"></canvas><span>B &nbsp; Left wrist</span></div>
+    <div class="sp-photo"><canvas width="640" height="480" aria-label="Synchronized right wrist view"></canvas><span>C &nbsp; Right wrist</span></div>
+    <section class="sp-status" aria-labelledby="sp-subgoal">
+      <div class="sp-brief">
+        <div class="sp-current">
+          <span class="sp-action" id="sp-action">Left arm · Place</span>
+          <span id="sp-count">3 of 7 complete</span>
+        </div>
+        <h5 class="sp-subgoal" id="sp-subgoal">Place the green block on the red block.</h5>
+        <p class="sp-constraint" id="sp-constraint">Align the centers before lowering the block. Keep the stack upright.</p>
+        <p class="sp-next" id="sp-next"></p>
+      </div>
+      <div class="sp-meters">
+        <div class="sp-meter">
+          <label for="sp-scrub">Overall progress</label>
+          <div class="sp-track">
+            <div class="sp-track-base"><div id="sp-segments" aria-hidden="true"></div></div>
+            <input type="range" min="0" max="114" step="1" value="52" id="sp-scrub" aria-label="Overall progress">
+          </div>
+          <output id="sp-progress" for="sp-scrub" aria-live="off">—</output>
+        </div>
+        <div class="sp-meter sp-local">
+          <label for="sp-sub-scrub">Subtask <span id="sp-stage">04 / 07</span></label>
+          <div class="sp-track">
+            <div class="sp-track-base"><div id="sp-sub-fill" aria-hidden="true"></div></div>
+            <input type="range" min="0" max="23" step="1" value="0" id="sp-sub-scrub" aria-label="Current subtask progress">
+          </div>
+          <output id="sp-sub-progress" for="sp-sub-scrub" aria-live="off">—</output>
+        </div>
+      </div>
+      <div class="sp-time">
+        <button type="button" id="sp-play" aria-label="Play" title="Play or pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg></button>
+        <span class="sp-frame-controls"><button type="button" id="sp-back" aria-label="Previous frame" title="Previous frame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zm14 0v14L9 12z"/></svg></button>
+        <button type="button" id="sp-forward" aria-label="Next frame" title="Next frame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5v14l10-7z"/></svg></button></span>
+        <output id="sp-clock" for="sp-scrub" aria-live="off">5.2 / 11.5 s</output>
+        <select id="sp-rate" title="Playback speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      </div>
+      <div class="sp-loading" role="status">Preparing replay…</div>
+    </section>
+  </div>
+  <div class="sp-tools">
+    <div class="sp-layers" role="group" aria-label="Visible layers">
+      <label><input type="checkbox" id="sp-rgb" checked>RGB</label>
+      <label><input type="checkbox" id="sp-box" checked>3D boxes</label>
+      <label><input type="checkbox" id="sp-cameras">Camera geometry</label>
+      <label><input type="checkbox" id="sp-path" checked>2D paths</label>
+    </div>
+    <div class="sp-legend"><span><i></i>Left arm</span><span><i></i>Right arm</span></div>
+  </div>
+  <div id="sp-waypoint" hidden>
+    <div class="sp-pick">
+      <label for="sp-side" class="sp-kicker">Trace a point</label>
+      <select id="sp-side" aria-label="Choose the end effector"><option value="auto">Active arm</option><option value="L">Left arm</option><option value="R">Right arm</option></select>
+      <div id="sp-offsets" role="group" aria-label="Time ahead in milliseconds"></div>
+    </div>
+    <div id="sp-pixel"></div>
+  </div>
+  <div id="sp-rig" hidden>
+    <svg viewBox="0 0 240 168" role="img" aria-label="Top view of all three camera centers and their horizontal fields of view"></svg>
+    <div><h5>One Scene, Three Cameras</h5><p>Crosshairs mark the principal point in each image. The two wrist cameras move with the arms. Their transforms put points from views B and C into the head camera’s frame.</p>
+      <div class="sp-matrix" id="sp-matrix"></div>
+    </div>
+  </div>
+  <dl class="sp-facts">
+    <div><dt>Target in A</dt><dd id="sp-target"></dd></div>
+    <div><dt>Center XYZ · mm</dt><dd id="sp-xyz"></dd></div>
+    <div><dt>Size XYZ · mm</dt><dd id="sp-size"></dd></div>
+    <div><dt>Gripper opening</dt><dd id="sp-grippers"></dd></div>
+  </dl>
+  <div class="sp-beats"><span class="sp-kicker">Jump to</span><div id="sp-stops" role="group" aria-label="Jump to a keyframe"></div></div>
+</figure>
+<noscript><style>#spatial-demo{display:none}</style><a href="assets/spatial/07-stack.mp4">Stack blocks</a> · <a href="assets/spatial/05-tower.mp4">Lift a board</a> · <a href="assets/spatial/06-handoff.mp4">Pass a tile</a> · <a href="assets/spatial/08-clutter.mp4">Sort digits</a></noscript>
+</section>
+</section>
+<section id="digital-twins" class="capability-block" aria-labelledby="twins-title">
+<header class="capability-heading"><span>2.4</span><h4 id="twins-title">Building Digital Twins from Real Scenes</h4></header>
+<p>To help WALL-WM 2.0 <strong>rapidly adapt to new tasks</strong>, we leverage simulation to generate diverse training data without the need for extensive real-world data collection.</p>
+<p>Given real-world demonstrations of a new task, our agent builds an interactive digital twin of the scene. In the example below, it reconstructs a backpack and models how the fabric deforms as the robot pulls the zipper.</p>
+<p>The agent then generates two backpack variants of different sizes. Opening the smaller backpack requires a zipper pull of 49.7 cm, compared with 57.8 cm for the larger one. By simulating both variants in parallel, we collect paired video and action data to train WALL-WM 2.0 across diverse conditions.</p>
+<figure class="twin-figure">
+<div class="media-line"><span class="media-source source-diagram">Illustration</span></div>
+<div class="twin-stage">
+<video class="robot-demo-video" data-inline-loop muted playsinline loop preload="none"
+       width="2048" height="864" data-poster="assets/backpack-pipeline.f581a27103.jpg" src="assets/backpack-pipeline.cacc92f8d5.mp4"
+       aria-label="Opening a backpack. The agent models the motion of the fabric and zipper, then simulates the task in parallel on two backpack sizes.">
+  <a href="assets/backpack-pipeline.cacc92f8d5.mp4">Watch the backpack digital twin workflow</a>
+</video>
+</div>
+<button class="twin-expand" type="button" aria-haspopup="dialog" aria-controls="method-viewer" hidden>
+  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>Enlarge video
+</button>
+<figcaption><strong>Opening a backpack.</strong> <em>The robot pulls the zipper farther on the larger backpack. Both simulations are based on the same real-world demonstration.</em></figcaption>
+</figure>
+</section>
+</section>
+</section>
+<section id="results" class="article-section evaluation" aria-labelledby="evaluation-title">
+<div class="section-index">3 / EVALUATION</div>
+<h2 id="evaluation-title">Simulation and <span style="white-space:nowrap">Real-World</span> Benchmarks</h2>
+<nav class="evaluation-nav" aria-label="Evaluation sections">
+<ul class="capability-contents">
+<li><a class="contents-group" href="#simulation-evaluation"><span class="evaluation-index">3.1</span> Simulation</a>
+<ol>
+<li><a href="#robodojo-evaluation" data-toc="RoboDojo"><span class="contents-number">3.1.1</span><span>RoboDojo <small>4 categories</small></span></a></li>
+</ol></li>
+<li><a class="contents-group" href="#real-world-evaluation"><span class="evaluation-index">3.2</span> Real-World Evaluation</a>
+<ol>
+<li><a href="#manipulation-evaluation" data-toc="Manipulation"><span class="contents-number">3.2.1</span><span>Manipulation <small>15 tasks</small></span></a></li>
+<li><a href="#dexterous-evaluation" data-toc="Dexterous Tasks"><span class="contents-number">3.2.2</span><span>Dexterous Manipulation <small>3 tasks</small></span></a></li>
+<li><a href="#real-robot-demos" data-toc="Real-World Demos"><span class="contents-number">3.2.3</span><span>Real-World Demos</span></a></li>
+</ol></li>
+</ul>
+</nav>
+<section class="evaluation-section" id="simulation-evaluation" aria-labelledby="simulation-title">
+<header class="evaluation-heading"><span>3.1</span><h3 id="simulation-title">Simulation</h3></header>
+<p>WALL-WM 2.0 (VAP) <strong>ranked first among World Action Models (WAMs)</strong> on the RoboDojo-Sim leaderboard by average score (w/o Open). Across Generalization, Precision, Long-Horizon, and Memory, it achieves a mean score of 54.5 points and an average success rate of 47.0%. The model demonstrates particularly strong performance on Long-Horizon and Memory tasks.</p>
+<div id="robodojo-evaluation" class="evaluation-table-wrap" role="region" aria-labelledby="simulation-table-title">
+<table class="evaluation-table simulation-table">
+  <caption id="simulation-table-title">
+    <span class="evaluation-caption"><strong><span class="evaluation-index">3.1.1</span> Comparing WAMs on RoboDojo</strong><span>TABLE 2</span></span>
+    <span class="benchmark-scope">4 categories · Open excluded · <time datetime="2026-12-23">As of Dec&nbsp;23,&nbsp;2026</time></span>
+  </caption>
+  <colgroup><col><col><col><col></colgroup>
+  <thead>
+    <tr>
+      <th scope="col">Category</th>
+      <th scope="col">WALL-WM 2.0<span class="evaluation-unit">Score / <span>Success rate</span><abbr title="Success rate">SR</abbr></span></th>
+      <th scope="col">GigaBrain-<wbr>0.8-WAM<span class="evaluation-unit">Score / <span>Success rate</span><abbr title="Success rate">SR</abbr></span></th>
+      <th scope="col">WorldScape Policy 2.5<span class="evaluation-unit">Score / <span>Success rate</span><abbr title="Success rate">SR</abbr></span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Generalization</th>
+      <td title="Score 46.01 / Success rate 38.06%"><span class="metric-score">46.0</span> <span class="metric-success">38.1%</span></td>
+      <td title="Score 53.51 / Success rate 46.28%"><span class="metric-score">53.5</span> <span class="metric-success">46.3%</span></td>
+      <td title="Score 42.47 / Success rate 36.44%"><span class="metric-score">42.5</span> <span class="metric-success">36.4%</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Long-horizon</th>
+      <td title="Score 57.58 / Success rate 42.25%"><span class="metric-score">57.6</span> <span class="metric-success">42.3%</span></td>
+      <td title="Score 52.04 / Success rate 39.42%"><span class="metric-score">52.0</span> <span class="metric-success">39.4%</span></td>
+      <td title="Score 44.55 / Success rate 27.83%"><span class="metric-score">44.6</span> <span class="metric-success">27.8%</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Precision</th>
+      <td title="Score 44.70 / Success rate 38.17%"><span class="metric-score">44.7</span> <span class="metric-success">38.2%</span></td>
+      <td title="Score 42.82 / Success rate 33.25%"><span class="metric-score">42.8</span> <span class="metric-success">33.3%</span></td>
+      <td title="Score 44.26 / Success rate 36.00%"><span class="metric-score">44.3</span> <span class="metric-success">36.0%</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Memory</th>
+      <td title="Score 69.68 / Success rate 69.33%"><span class="metric-score">69.7</span> <span class="metric-success">69.3%</span></td>
+      <td title="Score 55.28 / Success rate 55.11%"><span class="metric-score">55.3</span> <span class="metric-success">55.1%</span></td>
+      <td title="Score 62.94 / Success rate 62.22%"><span class="metric-score">62.9</span> <span class="metric-success">62.2%</span></td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr>
+      <th scope="row">Four-category mean</th>
+      <td title="Score 54.49 / Success rate 46.95%"><span class="metric-score">54.5</span> <span class="metric-success">47.0%</span></td>
+      <td title="Score 50.91 / Success rate 43.52%"><span class="metric-score">50.9</span> <span class="metric-success">43.5%</span></td>
+      <td title="Score 48.56 / Success rate 40.62%"><span class="metric-score">48.6</span> <span class="metric-success">40.6%</span></td>
+    </tr>
+  </tfoot>
+</table>
+</div>
+</section>
+<section class="evaluation-section" id="real-world-evaluation" aria-labelledby="real-world-title">
+<header class="evaluation-heading"><span>3.2</span><h3 id="real-world-title">Real-World Evaluation</h3></header>
+<p>We evaluated the post-trained policies on 10 execution tasks and 5 semantic tasks. We assessed dexterous manipulation separately.</p>
+<figure id="manipulation-evaluation" class="real-leaderboard" aria-labelledby="manipulation-chart-title">
+<div class="evaluation-caption"><h4 id="manipulation-chart-title"><span class="evaluation-index">3.2.1</span> Manipulation <span class="evaluation-task-count">15 tasks</span></h4><span>FIGURE 5</span></div>
+<section class="manipulation-overview" aria-labelledby="manipulation-overview-title">
+<h5 id="manipulation-overview-title" class="visually-hidden">Overall comparison</h5>
+<p class="evaluation-finding">Across all 15 tasks, WALL-WM 2.0 achieved a <strong>mean success rate of 74%</strong>, 40 percentage points above WALL-OSS-0.5 and 50 points above π0.5. It also earned the highest mean score in both task groups.</p>
+<table class="overall-comparison" aria-describedby="manipulation-overview-note">
+<caption class="visually-hidden">Success rate, total score and mean scores by task group</caption>
+<thead><tr><th scope="col">Method</th><th scope="col">Success rate</th><th scope="col">Total score</th><th scope="col">Execution</th><th scope="col">Semantic</th></tr></thead>
+<tbody>
+<tr class="method-ours"><th scope="row"><i aria-hidden="true"></i>WALL-WM 2.0</th><td>74.0%</td><td>1,302.5 <span class="score-unit">/ 1,500</span></td><td>85.7</td><td>89.1</td></tr>
+<tr class="method-wall"><th scope="row"><i aria-hidden="true"></i>WALL-OSS-0.5</th><td>34.0%</td><td>864.8 <span class="score-unit">/ 1,500</span></td><td>60.5</td><td>51.9</td></tr>
+<tr class="method-pi"><th scope="row"><i aria-hidden="true"></i>π0.5</th><td>24.0%</td><td>644.5 <span class="score-unit">/ 1,500</span></td><td>35.0</td><td>58.9</td></tr>
+</tbody></table>
+<p id="manipulation-overview-note">We average success rates across the 15 tasks and sum task scores for a total out of 1,500. Execution and Semantic show mean scores out of 100.</p>
+</section>
+<details class="real-task-group">
+<summary id="execution-tasks">Execution <span>10 tasks</span></summary>
+<div class="real-group-heading" aria-hidden="true"><span class="task-score-label">Task score / 100</span><div class="real-score-axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
+<div class="real-task-row"><h5 id="execution-task-1">Put a spoon in a bowl</h5><ul class="real-task-methods" aria-labelledby="execution-task-1">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:100%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">100.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:80%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">80.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:43%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">43.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-2">Place items in a basket</h5><ul class="real-task-methods" aria-labelledby="execution-task-2">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:100%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">100.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:74.8%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">74.8<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:37%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">37.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-3">Place blocks on matching colors</h5><ul class="real-task-methods" aria-labelledby="execution-task-3">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:100%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">100.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:96%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">96.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:42%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">42.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-4">Place glasses on a shelf</h5><ul class="real-task-methods" aria-labelledby="execution-task-4">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:100%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">100.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:66%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">66.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:87%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">87.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-5">Place a ring on a rod</h5><ul class="real-task-methods" aria-labelledby="execution-task-5">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:100%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">100.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:91%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">91.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:60%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">60.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-6">Plug in a power cord</h5><ul class="real-task-methods" aria-labelledby="execution-task-6">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:74%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">74.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:50%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">50.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:21%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">21.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-7">Put items into drawers</h5><ul class="real-task-methods" aria-labelledby="execution-task-7">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:100%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">100.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:52%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">52.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:7%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">7.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-8">Arrange cups in an inverted triangle</h5><ul class="real-task-methods" aria-labelledby="execution-task-8">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:98%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">98.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:58%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">58.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:18%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">18.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-9">Pour water from a bottle</h5><ul class="real-task-methods" aria-labelledby="execution-task-9">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:58%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">58.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:19%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">19.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:19%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">19.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="execution-task-10">Put stationery in a pencil case</h5><ul class="real-task-methods" aria-labelledby="execution-task-10">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:27%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">27.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:18.5%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">18.5<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:16%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">16.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+</details>
+<details class="real-task-group">
+<summary id="semantic-tasks">Semantic <span>5 tasks</span></summary>
+<div class="real-group-heading" aria-hidden="true"><span class="task-score-label">Task score / 100</span><div class="real-score-axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
+<div class="real-task-row"><h5 id="semantic-task-1">Sort headphones</h5><ul class="real-task-methods" aria-labelledby="semantic-task-1">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:90%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">90.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:82%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">82.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:73%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">73.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="semantic-task-2">Pair up items</h5><ul class="real-task-methods" aria-labelledby="semantic-task-2">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:88.5%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">88.5<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:44.5%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">44.5<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:51.5%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">51.5<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="semantic-task-3">Place fruit in a basket</h5><ul class="real-task-methods" aria-labelledby="semantic-task-3">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:100%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">100.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:86%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">86.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:94%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">94.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="semantic-task-4">Classify items by shape</h5><ul class="real-task-methods" aria-labelledby="semantic-task-4">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:91%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">91.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:31%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">31.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:63%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">63.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+<div class="real-task-row"><h5 id="semantic-task-5">Press buttons in order</h5><ul class="real-task-methods" aria-labelledby="semantic-task-5">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><span class="real-bar-track" style="--score:76%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">76.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-wall"><span class="real-method-name">WALL-OSS-0.5</span><span class="real-bar-track" style="--score:16%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">16.0<span class="visually-hidden"> out of 100</span></span></span></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><span class="real-bar-track" style="--score:13%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value">13.0<span class="visually-hidden"> out of 100</span></span></span></li>
+</ul></div>
+</details>
+</figure>
+<figure id="dexterous-evaluation" class="real-leaderboard dexterous-leaderboard" aria-labelledby="dexterous-chart-title">
+<div class="evaluation-caption"><h4 id="dexterous-chart-title"><span class="evaluation-index">3.2.2</span> Dexterous Manipulation <span class="evaluation-task-count">3 tasks</span></h4><span>SUCCESS RATE (%) ↑ · FIGURE 6</span></div>
+<p>We evaluate WALL-WM 2.0 on three dexterous manipulation tasks that require precise coordination. WALL-WM 2.0 outperforms π0.5 in both task and subtask success rates across all three tasks.</p>
+<div class="real-chart-legend" aria-label="Methods"><span class="method-ours"><i></i>WALL-WM 2.0</span><span class="method-pi"><i></i>π0.5</span></div>
+<div class="real-group-heading dexterous-group-heading"><h4>TASK / METHOD</h4><div class="dexterous-metric-headings"><div><span>Task success rate</span><div class="real-score-axis" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div></div><div><span>Subtask success rate</span><div class="real-score-axis" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div></div></div><div class="dexterous-mobile-axis"><div class="real-score-axis" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div></div></div>
+<div class="real-task-row"><h5 id="dexterous-paper-cutting">Cutting paper</h5><ul class="real-task-methods" aria-labelledby="dexterous-paper-cutting">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><div class="dexterous-metric-pair">
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Task success rate</span><span class="real-bar-track" style="--score:88.2%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Task success rate </span>88.2%</span></span></div>
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Subtask success rate</span><span class="real-bar-track" style="--score:95.6%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Subtask success rate </span>95.6%</span></span></div>
+</div></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><div class="dexterous-metric-pair">
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Task success rate</span><span class="real-bar-track" style="--score:85.9%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Task success rate </span>85.9%</span></span></div>
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Subtask success rate</span><span class="real-bar-track" style="--score:93.0%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Subtask success rate </span>93.0%</span></span></div>
+</div></li>
+</ul></div>
+<div class="real-task-row"><h5 id="dexterous-fan">Unboxing a desk fan</h5><ul class="real-task-methods" aria-labelledby="dexterous-fan">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><div class="dexterous-metric-pair">
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Task success rate</span><span class="real-bar-track" style="--score:91.7%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Task success rate </span>91.7%</span></span></div>
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Subtask success rate</span><span class="real-bar-track" style="--score:99.0%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Subtask success rate </span>99.0%</span></span></div>
+</div></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><div class="dexterous-metric-pair">
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Task success rate</span><span class="real-bar-track" style="--score:80%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Task success rate </span>80.0%</span></span></div>
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Subtask success rate</span><span class="real-bar-track" style="--score:92.5%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Subtask success rate </span>92.5%</span></span></div>
+</div></li>
+</ul></div>
+<div class="real-task-row"><h5 id="dexterous-robot-vacuum">Assembling a robot vacuum</h5><ul class="real-task-methods" aria-labelledby="dexterous-robot-vacuum">
+<li class="real-method method-ours"><span class="real-method-name">WALL-WM 2.0</span><div class="dexterous-metric-pair">
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Task success rate</span><span class="real-bar-track" style="--score:25%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Task success rate </span>25.0%</span></span></div>
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Subtask success rate</span><span class="real-bar-track" style="--score:90.3%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Subtask success rate </span>90.3%</span></span></div>
+</div></li>
+<li class="real-method method-pi"><span class="real-method-name">π0.5</span><div class="dexterous-metric-pair">
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Task success rate</span><span class="real-bar-track" style="--score:0%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Task success rate </span>0.0%</span></span></div>
+<div class="dexterous-metric"><span class="dexterous-mobile-label" aria-hidden="true">Subtask success rate</span><span class="real-bar-track" style="--score:75%"><span class="real-score-bar" aria-hidden="true"></span><span class="real-score-value"><span class="visually-hidden">Subtask success rate </span>75.0%</span></span></div>
+</div></li>
+</ul></div>
+</figure>
+<section id="real-robot-demos" class="robot-gallery" aria-labelledby="robot-gallery-title">
+<div class="robot-gallery-heading">
+<div><h4 id="robot-gallery-title"><span class="evaluation-index">3.2.3</span> Real-World Demos</h4><p><span class="media-source source-robot">Real robot</span></p></div>
+<div class="robot-gallery-controls">
+  <span id="robot-gallery-count" aria-live="off" aria-atomic="true">01–02 / 09</span>
+  <button type="button" id="robot-gallery-auto" aria-label="Pause automatic scrolling" aria-controls="robot-gallery-track" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="auto-pause" d="M9 6v12M15 6v12"/><path class="auto-start" d="M8 5.5 18 12 8 18.5Z"/></svg>
+    <svg class="auto-progress" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" pathLength="100"/></svg>
+  </button>
+  <button type="button" id="robot-gallery-prev" aria-label="Previous demos" aria-controls="robot-gallery-track" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+  <button type="button" id="robot-gallery-next" aria-label="Next demos" aria-controls="robot-gallery-track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+</div>
+</div>
+<div class="robot-gallery-track" id="robot-gallery-track" role="region" aria-roledescription="carousel" aria-label="Real-robot demonstrations" aria-describedby="robot-gallery-hint" tabindex="0">
+<article class="robot-demo-card" aria-labelledby="robot-demo-blocks">
+<video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/blocks-poster.jpg" src="assets/blocks-1x.12c599211b.mp4" aria-labelledby="robot-demo-blocks">
+<a href="assets/blocks-1x.12c599211b.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-blocks">Stacking building blocks</h5><span>Aligning three blocks in a stable stack</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+<article class="robot-demo-card" aria-labelledby="robot-demo-record">
+<video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/record-poster.jpg" src="assets/record-1x.59fb04de11.mp4" aria-labelledby="robot-demo-record">
+<a href="assets/record-1x.59fb04de11.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-record">Playing a record</h5><span>Positioning the record on the turntable</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+<article class="robot-demo-card" aria-labelledby="robot-demo-tablecloth">
+<video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/tablecloth-poster.jpg" src="assets/tablecloth-1x.2673f6c721.mp4" aria-labelledby="robot-demo-tablecloth">
+<a href="assets/tablecloth-1x.2673f6c721.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-tablecloth">Changing a tablecloth</h5><span>Bimanual cloth handling</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+<article class="robot-demo-card" aria-labelledby="robot-demo-lamp">
+<video class="robot-demo-video" controls muted playsinline loop preload="none" width="1280" height="720" data-poster="assets/lamp-poster.jpg" src="assets/lamp-1x.817876152f.mp4" aria-labelledby="robot-demo-lamp">
+<a href="assets/lamp-1x.817876152f.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-lamp">Plugging in a desk lamp</h5><span>Aligning the plug with the socket</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+<article class="robot-demo-card" aria-labelledby="robot-demo-ratchet">
+<video class="robot-demo-video" controls muted playsinline loop preload="none" width="1280" height="720" data-poster="assets/ratchet-poster.jpg" src="assets/ratchet-1x.92fa70b368.mp4" aria-labelledby="robot-demo-ratchet">
+<a href="assets/ratchet-1x.92fa70b368.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-ratchet">Using a ratchet wrench</h5><span>Turning a fastener</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+<article class="robot-demo-card" aria-labelledby="robot-demo-organizing">
+<video id="organizing-essentials-video" class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/organizing-essentials-poster.jpg" src="assets/organizing-toiletries-1x.b79d055f35.mp4" aria-labelledby="robot-demo-organizing">
+<a href="assets/organizing-toiletries-1x.b79d055f35.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-organizing">Organizing toiletries</h5><span>Packing a zippered pouch</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+<article class="robot-demo-card" aria-labelledby="robot-demo-microphone">
+<video class="robot-demo-video" controls muted playsinline loop preload="none" width="1280" height="720" data-poster="assets/bluetooth-microphone-poster.jpg" src="assets/bluetooth-microphone-1x.10f5d7e25a.mp4" aria-labelledby="robot-demo-microphone">
+<a href="assets/bluetooth-microphone-1x.10f5d7e25a.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-microphone">Placing a Bluetooth microphone</h5><span>Fitting the microphone into its case</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+<article id="hanging-mugs-demo" class="robot-demo-card" aria-labelledby="robot-demo-mugs">
+<video class="robot-demo-video" controls muted playsinline loop preload="none" width="1280" height="720" data-poster="assets/hanging-mugs-poster.16b24c0dab.jpg" src="assets/hanging-mugs-1x.54cd9ce751.mp4" aria-labelledby="robot-demo-mugs">
+<a href="assets/hanging-mugs-1x.54cd9ce751.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-mugs">Hanging mugs on a rack</h5><span>Aligning each handle with a peg</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+<article id="folding-shirt-demo" class="robot-demo-card" aria-labelledby="robot-demo-shirt">
+<video class="robot-demo-video" controls muted playsinline loop preload="none" width="960" height="540" data-poster="assets/folding-shirt-poster.53f1730132.jpg" src="assets/folding-shirt-1x.01bb276a5c.mp4" aria-labelledby="robot-demo-shirt">
+<a href="assets/folding-shirt-1x.01bb276a5c.mp4">Watch the video</a>
+</video>
+<div class="demo-caption"><h5 id="robot-demo-shirt">Folding a T-shirt</h5><span>Bimanual fabric handling</span><small class="playback-speed">1×<span class="visually-hidden"> playback</span></small></div>
+</article>
+</div>
+<div class="robot-gallery-footer"><span id="robot-gallery-hint">Swipe or use the arrows to explore <span aria-hidden="true">↔</span></span></div>
+</section>
+</section>
+</section>
+<section id="limitations" class="article-section">
+<div class="section-index">4 / LIMITATIONS</div><h2>What Remains Open</h2>
+<div class="limitation-list">
+<div><span>1</span><p><strong>Counterintuitive Instruction Following</strong>Large-scale pretraining equips robots with strong behavioral priors. Yet these priors can also conflict with explicit instructions, particularly when tasks involve unconventional object uses or unfamiliar combinations of familiar skills. An open challenge is enabling robots to flexibly override learned behaviors while retaining their physical intuition.</p></div>
+<div><span>2</span><p><strong>Cross-Embodiment Generalization</strong>The physical world is shared across embodiments, but the ways robots interact with it vary considerably. Differences in morphology, sensing, and control remain barriers to direct skill transfer. Learning a shared understanding of physical dynamics while accommodating embodiment-specific actions is an important step toward more general robot intelligence.</p></div>
+</div></section>
+<section id="outlook" class="article-section">
+<div class="section-index">5 / LOOKING AHEAD</div>
+<h2>Towards Physical Intelligence</h2>
+<p>As foundation models continue to advance in reasoning and planning, we believe physical intuition will be equally fundamental to the next generation of intelligent robots.</p>
+<p>WALL-WM 2.0 is a step toward robots that learn to act by anticipating the consequences of their actions. Looking ahead, we aim to bring physical intuition and deliberate reasoning closer together, enabling robots to learn from experience, adapt to unfamiliar situations, and become reliable partners in everyday life.</p>
+</section>
+<section id="code" class="source-code" aria-labelledby="source-code-title">
+  <h2 id="source-code-title">Source Code</h2>
+  <a href="https://github.com/X-Square-Robot/wall-wm-2.0" target="_blank" rel="noopener noreferrer">github.com/X-Square-Robot/wall-wm-2.0&nbsp;<span aria-hidden="true">↗</span></a>
+</section>
+<div id="contributors" class="article-section contributors">
+  <section aria-labelledby="core-contributors-title">
+    <h2 id="core-contributors-title">Core Contributors</h2>
+    <ul class="core-names" role="list">
+      <li>Robert Wang</li>
+      <li>Elise Mon</li>
+      <li>Maeve Zhang</li>
+      <li>Laura Lin</li>
+      <li>Harry Jhou</li>
+      <li>Lorenzin</li>
+      <li>Niko Tang</li>
+      <li>Colin Ye</li>
+      <li>Gody Li</li>
+      <li>Victor Yao</li>
+    </ul>
+  </section>
+  <section aria-labelledby="contributors-title">
+    <h2 id="contributors-title">Contributors</h2>
+    <ul role="list">
+      <li>Howard Lu</li>
+      <li>Ingrid Yu</li>
+      <li>Porter Pan</li>
+      <li>Ethan Chen</li>
+      <li>Eric Hu</li>
+      <li>Regis Cheng</li>
+      <li>Lily Li</li>
+      <li>Ethan Yin</li>
+      <li>Lian Ruan</li>
+      <li>Chris Pan</li>
+      <li>Vincent Chen</li>
+      <li>Ping Yang</li>
+      <li aria-describedby="project-lead">Shalfun Li<sup aria-hidden="true">†</sup></li>
+      <li>Roy Gan</li>
+      <li aria-describedby="corresponding-author">Hao Wang<sup aria-hidden="true">*</sup></li>
+      <li>Qian Wang</li>
+    </ul>
+    <div class="credit-roles">
+      <small id="project-lead"><span aria-hidden="true">†</span> Project Lead</small>
+      <small id="corresponding-author"><span aria-hidden="true">*</span> Corresponding Author</small>
+    </div>
+  </section>
+</div>
+<section id="citation" class="article-section citation"><div class="citation-head"><h2 class="section-index">CITATION</h2><button type="button" id="copy-citation">Copy BibTeX <span aria-hidden="true">↗</span></button></div><pre id="bibtex">@misc{xsquare2026wallwm2,
+  title  = {{WALL-WM 2.0}: Learning to Act by Imagining What Comes Next},
+  author = {{Xsquare Robot Team}},
+  year   = {2026},
+  month  = dec
+}</pre><span id="copy-status" role="status"></span></section>
+</article>
+<div class="reading-nav">
+  <button type="button" class="toc-toggle" aria-controls="article-contents" aria-expanded="false">
+    <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 4h2m3 0h11M2 10h2m3 0h11M2 16h2m3 0h11"/></svg>
+    <span class="visually-hidden">Table of contents, current section</span>
+    <span class="toc-number"></span><span class="toc-name"></span>
+  </button>
+  <aside class="toc" id="article-contents" aria-label="Table of contents"><span class="toc-label">ON THIS PAGE</span><a class="active" href="#introduction"><span>0</span>Introduction</a><a href="#feature-film"><span aria-hidden="true">↗</span>The Film</a><a href="#capabilities"><span>1</span>Capabilities</a><a href="#approach"><span>2</span>Approach</a><a href="#results"><span>3</span>Evaluation</a><a href="#limitations"><span>4</span>Limitations</a><a href="#outlook"><span>5</span>Looking Ahead</a><a href="#contributors"><span>6</span>Contributors</a><div class="toc-bottom"><a href="#citation">Cite this article ↗</a></div></aside>
+</div>
+</div>
+</main><footer><a class="footer-brand" href="#top" aria-label="Xsquare, back to top" title="Back to top">Xsquare</a><span>© 2026 Xsquare</span><a href="#citation">Citation ↗</a></footer><script src="app.js?v=20261224-figure-rotation"></script>
+<script src="causal-learning.js?v=20261221-stack"></script>
+<script src="zero-shot-profile.js?v=20261221-shot-wall"></script>
+<script src="manipv2-comparison.js?v=20261215-bars"></script>
+<script src="spatial.js?v=20261223-preview"></script>
+</body></html>

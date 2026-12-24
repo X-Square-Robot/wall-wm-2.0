@@ -13,7 +13,7 @@
 [![Inference](https://img.shields.io/badge/wm--infer-Uni%20%7C%20VAP%20%7C%20VGA%20%7C%20VGA--35B-6C5CE7?style=for-the-badge)](wm-infer/README.zh-CN.md)
 [![License](https://img.shields.io/badge/License-Apache--2.0-2E8B57?style=for-the-badge)](LICENSE)
 
-**中文** · [English](README.md) · [🤗 Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0)
+**中文** · [English](README.md) · [项目主页](https://x-square-robot.github.io/wall-wm-2.0/) · [🤗 Hugging Face](https://huggingface.co/x-square-robot/wall-wm-2.0)
 
 [项目全景](#-项目全景) · [模型对比](#-四模型速览) · [VAP](#-vap统一文本记忆与视频动作联合建模) · [UNI](#-uni任务路由的视频动作双专家) · [VGA](#-vga长时程视频世界模型与动作策略) · [VGA-35B](#-vga-35b把视频先验扩展到-33b-开放权重基础模型) · [快速开始](#-快速开始) · [统一训练](#-统一训练wm-train) · [本地推理](#-本地推理)
 

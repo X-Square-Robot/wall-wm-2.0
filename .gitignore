@@ -42,6 +42,10 @@ dist/
 !assets/readme/
 !assets/readme/*.png
 
+# Retain the complete static project page, including its demonstration media.
+!site/
+!site/**
+
 # Retain bundled documentation assets referenced by the public source export.
 !third_party/dmuon/assets/
 !third_party/dmuon/assets/dmuon-banner.png

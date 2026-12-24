@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="724" viewBox="0 0 1152 724" role="img" aria-labelledby="title desc">
+<title id="title">WALL-WM 2.0 — Native video-action pretraining</title>
+<desc id="desc">Language and visual context, actions, and video feed a causal token stream. Joint self-attention connects action and video experts. At the top, successive local windows move through alternating action and video chunks; the first pair is pale to indicate prefill.</desc>
+<defs>
+ <marker id="arrow" viewBox="0 0 8 8" refX="6.4" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8Z" fill="#868d84"/></marker>
+ <style>
+ text{font-family:'Helvetica Neue',Arial,sans-serif;fill:#282e29}
+ .heading{font-size:27px;font-weight:500;letter-spacing:-.5px}
+ .label{font-size:22px;font-weight:500;letter-spacing:-.2px}
+ .secondary{font-size:16px;fill:#737b71}
+ .math{font-family:Georgia,'Times New Roman',serif;font-size:29px;font-style:italic}
+ .sub{font-size:17px;baseline-shift:sub}
+ .wire{fill:none;stroke:#868d84;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+ .soft-wire{fill:none;stroke:#c9cec4;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+ .icon{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ </style>
+</defs>
+<rect width="1152" height="724" fill="#fafaf7"/>
+<text x="32" y="44" class="heading">Native video-action pretraining</text>
+<text x="1120" y="42" text-anchor="end" font-size="18" font-weight="500" letter-spacing="1" fill="#626b60">WALL-WM 2.0</text>
+<path d="M32 63H1120" stroke="#dce0d6"/>
+<!-- One shared modeling space; no gradients or shadows. -->
+<rect x="32" y="86" width="1088" height="428" rx="16" fill="#fdfdfb" stroke="#d6dbd1" stroke-width="1.4"/>
+<!-- Successive inference windows, shifted by one action/video pair. -->
+<text x="479" y="112" text-anchor="end" class="secondary">Local window</text>
+<path d="M493 107H548" class="wire" marker-end="url(#arrow)"/>
+<rect x="405" y="127" width="615" height="90" rx="12" fill="none" stroke="#b9c2b5" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="95" y="135" width="615" height="74" rx="11" fill="none" stroke="#7d887a" stroke-width="1.6"/>
+
+<rect x="110" y="147" width="120" height="50" rx="8" fill="#fbf5f1" stroke="#eee2da" stroke-width="1.3"/>
+<text x="170.0" y="181.0" text-anchor="middle" class="math" style="fill:#a9afa6">A<tspan class="sub">t</tspan></text>
+<path d="M238 172h18" class="wire" marker-end="url(#arrow)"/>
+<rect x="265" y="147" width="120" height="50" rx="8" fill="#f3f6f7" stroke="#e1e9eb" stroke-width="1.3"/>
+<text x="325.0" y="181.0" text-anchor="middle" class="math" style="fill:#a9afa6">V<tspan class="sub">t</tspan></text>
+<path d="M393 172h18" class="wire" marker-end="url(#arrow)"/>
+<rect x="420" y="147" width="120" height="50" rx="8" fill="#f5e8e1" stroke="#dcbcb0" stroke-width="1.3"/>
+<text x="480.0" y="181.0" text-anchor="middle" class="math">A<tspan class="sub">t+1</tspan></text>
+<path d="M548 172h18" class="wire" marker-end="url(#arrow)"/>
+<rect x="575" y="147" width="120" height="50" rx="8" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="635.0" y="181.0" text-anchor="middle" class="math">V<tspan class="sub">t+1</tspan></text>
+<path d="M703 172h18" class="wire" marker-end="url(#arrow)"/>
+<rect x="730" y="147" width="120" height="50" rx="8" fill="#f5e8e1" stroke="#dcbcb0" stroke-width="1.3"/>
+<text x="790.0" y="181.0" text-anchor="middle" class="math">A<tspan class="sub">t+2</tspan></text>
+<path d="M858 172h18" class="wire" marker-end="url(#arrow)"/>
+<rect x="885" y="147" width="120" height="50" rx="8" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="945.0" y="181.0" text-anchor="middle" class="math">V<tspan class="sub">t+2</tspan></text>
+<path d="M1009 172h20" class="wire" marker-end="url(#arrow)"/><text x="1043" y="179" font-size="29" fill="#737b71">⋯</text>
+<path d="M104 226v5q0 7 7 7h910q7 0 7-7v-5" class="soft-wire"/>
+<path d="M293 270v-12h522v12M576 258v-16" class="wire"/>
+<path d="M576 255v-13" class="wire" marker-end="url(#arrow)"/>
+
+<rect x="66" y="270" width="454" height="53" rx="9" fill="#f5e8e1" stroke="#dcbcb0" stroke-width="1.3"/>
+<text x="293" y="304" text-anchor="middle" class="label" >Action expert</text>
+<rect x="576" y="270" width="478" height="53" rx="9" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="815" y="304" text-anchor="middle" class="label" >Video expert</text>
+<path d="M293 350v-23" class="wire" marker-end="url(#arrow)"/><path d="M815 350v-23" class="wire" marker-end="url(#arrow)"/>
+<rect x="66" y="350" width="988" height="48" rx="9" fill="#f1f2ec" stroke="#d2d7cb" stroke-width="1.3"/>
+<text x="560" y="381" text-anchor="middle" class="label" >Joint self-attention</text>
+<rect x="66" y="443" width="112" height="50" rx="8" fill="#f4efe4" stroke="#dbd0ba" stroke-width="1.3"/>
+<text x="122.0" y="477.0" text-anchor="middle" class="math">T</text>
+<path d="M122 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="210" y="443" width="112" height="50" rx="8" fill="#edf1e7" stroke="#cbd5bb" stroke-width="1.3"/>
+<text x="266.0" y="477.0" text-anchor="middle" class="math">M</text>
+<path d="M266 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="354" y="443" width="112" height="50" rx="8" fill="#edf1e7" stroke="#cbd5bb" stroke-width="1.3"/>
+<text x="410.0" y="477.0" text-anchor="middle" class="math">I</text>
+<path d="M410 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="498" y="443" width="112" height="50" rx="8" fill="#f5e8e1" stroke="#dcbcb0" stroke-width="1.3"/>
+<text x="554.0" y="477.0" text-anchor="middle" class="math">A<tspan class="sub">t</tspan></text>
+<path d="M554 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="642" y="443" width="112" height="50" rx="8" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="698.0" y="477.0" text-anchor="middle" class="math">V<tspan class="sub">t</tspan></text>
+<path d="M698 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="786" y="443" width="112" height="50" rx="8" fill="#f5e8e1" stroke="#dcbcb0" stroke-width="1.3"/>
+<text x="842.0" y="477.0" text-anchor="middle" class="math">A<tspan class="sub">t+1</tspan></text>
+<path d="M842 437v-33" class="wire" marker-end="url(#arrow)"/>
+<rect x="930" y="443" width="112" height="50" rx="8" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="986.0" y="477.0" text-anchor="middle" class="math">V<tspan class="sub">t+1</tspan></text>
+<path d="M986 437v-33" class="wire" marker-end="url(#arrow)"/>
+<text x="1067" y="476" font-size="29" fill="#737b71">⋯</text>
+<path d="M162 548v-29" class="wire" marker-end="url(#arrow)"/>
+<path d="M438 548v-29" class="wire" marker-end="url(#arrow)"/>
+<path d="M714 548v-29" class="wire" marker-end="url(#arrow)"/>
+<path d="M990 548v-29" class="wire" marker-end="url(#arrow)"/>
+<rect x="32" y="548" width="260" height="144" rx="10" fill="#f4efe4" stroke="#dbd0ba" stroke-width="1.3"/>
+<text x="52" y="580" text-anchor="start" class="label" >Language context</text>
+<rect x="308" y="548" width="260" height="144" rx="10" fill="#edf1e7" stroke="#cbd5bb" stroke-width="1.3"/>
+<text x="328" y="580" text-anchor="start" class="label" >Visual context</text>
+<rect x="584" y="548" width="260" height="144" rx="10" fill="#f5e8e1" stroke="#dcbcb0" stroke-width="1.3"/>
+<text x="604" y="580" text-anchor="start" class="label" >Action</text>
+<rect x="860" y="548" width="260" height="144" rx="10" fill="#e8eef0" stroke="#bacbd2" stroke-width="1.3"/>
+<text x="880" y="580" text-anchor="start" class="label" >Video</text>
+<text x="162" y="637" text-anchor="middle" class="secondary" style="font-size:20px;fill:#646b60">Pick up the block.</text>
+<text x="438" y="606" text-anchor="middle" class="secondary" style="font-size:15px;fill:#6a755f">Memory · Reference video</text>
+<g class="icon" stroke="#7d8d6e">
+<rect x="351" y="626" width="47" height="26" rx="3"/><rect x="345" y="632" width="47" height="26" rx="3" fill="#edf1e7"/><rect x="339" y="638" width="47" height="26" rx="3" fill="#edf1e7"/>
+<rect x="465" y="627" width="70" height="37" rx="2"/><path d="M465 635h70M465 656h70M488 635v21M512 635v21M476 627v8M488 627v8M500 627v8M512 627v8M524 627v8M476 656v8M488 656v8M500 656v8M512 656v8M524 656v8"/>
+</g>
+<!-- A continuous trajectory, and a three-frame video sequence. -->
+<g class="icon" stroke="#ba806b"><path d="m628 650 84-18 86-23"/><circle cx="628" cy="650" r="6" fill="#f5e8e1"/><circle cx="712" cy="632" r="6" fill="#f5e8e1"/><circle cx="798" cy="609" r="6" fill="#f5e8e1"/></g>
+<g class="icon" stroke="#7f98a5"><rect x="915" y="610" width="150" height="52" rx="3"/><path d="M915 620h150M915 652h150M965 620v32M1015 620v32M930 610v10M945 610v10M960 610v10M975 610v10M990 610v10M1005 610v10M1020 610v10M1035 610v10M1050 610v10M930 652v10M945 652v10M960 652v10M975 652v10M990 652v10M1005 652v10M1020 652v10M1035 652v10M1050 652v10"/></g>
+</svg>
